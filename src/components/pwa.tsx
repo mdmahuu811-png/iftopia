@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang, type Lang } from "@/lib/i18n";
 import { BUILD_ID } from "@/lib/build"; // i402 telemetry build identity
+import { subscribeKeyboard402 } from "@/lib/keyboard402"; // i402 unified kb detector
 // i314 iOS Safari never fires beforeinstallprompt: small dismissible
 // Add-to-Home-Screen hint, only in browser (never standalone), only
 // after cookie choice so it never stacks on the cookie banner.
@@ -14,43 +15,24 @@ const L314: Record<Lang, { title: string; body: string; close: string }> = {
 const updateDismissed241 = () => { try { return sessionStorage.getItem("iftopia-update-later241") === "1" || Date.now() - (+(localStorage.getItem("iftopia-update-later241-at") || "0")) < 12 * 60 * 60 * 1000; } catch { return false; } };
 type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 export function PwaInstall() {
-  useEffect(() => { // i397 global keyboard height var for modals/forms/chat
-    const vv = window.visualViewport; if (!vv) return; let raf = 0;
-    // i402 Android back-dismiss: keyboard closes but input keeps focus,
-    // so :focus CSS alone hid the tabbar forever. Track real keyboard
-    // open->closed via visualViewport; once closed while still focused,
-    // suppress focus-based hiding until the field is tapped/focused again.
-    let kbWasOpen402 = false;
-    // i402 viewport-stability: interactiveWidget=resizes-content means
-    // Android shrinks innerHeight WITH the keyboard, so innerHeight -
-    // vv.height stays ~0 and open->closed was never seen (back-dismiss
-    // left the tabbar hidden while focus remained). Detect against a
-    // per-width baseline visual height instead; address-bar collapse
-    // (~56px) stays under the 120px open threshold, hysteresis 80px
-    // stops flicker, width change (rotate/split) resets the baseline.
-    // --kb397 keeps layout-offset semantics (iOS visual-only resize);
-    // on Android the layout already shrank, so no double lift.
-    let baseH402 = vv.height; let baseW402 = window.innerWidth;
+  useEffect(() => { // i402 unified keyboard detector (lib/keyboard402)
+    // Android back-dismiss: keyboard closes but input keeps focus, so
+    // :focus CSS alone hid the tabbar forever. Shared detector tracks
+    // real open->closed; once closed while still focused, suppress
+    // focus-based hiding until the field is tapped/focused again.
     const editable402 = (el: EventTarget | null) => el instanceof HTMLElement
       && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
-    const apply = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
-      if (window.innerWidth !== baseW402) { baseW402 = window.innerWidth; baseH402 = vv.height; kbWasOpen402 = false; document.body.classList.remove("kb-closed402"); }
-      if (!kbWasOpen402 && !editable402(document.activeElement)) baseH402 = Math.max(baseH402, vv.height);
-      const drop402 = Math.max(0, baseH402 - vv.height);
-      const open402 = kbWasOpen402 ? drop402 > 80 : drop402 > 120 && editable402(document.activeElement);
-      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      document.documentElement.style.setProperty("--kb397", open402 ? `${kb}px` : "0px");
-      document.body.classList.toggle("kb-open402", open402);
-      if (open402) { kbWasOpen402 = true; document.body.classList.remove("kb-closed402"); }
-      else if (kbWasOpen402) { kbWasOpen402 = false;
-        if (editable402(document.activeElement)) document.body.classList.add("kb-closed402"); }
-    }); };
+    const unsub402 = subscribeKeyboard402(({ open, offset, justClosed }) => {
+      document.documentElement.style.setProperty("--kb397", open ? `${offset}px` : "0px");
+      document.body.classList.toggle("kb-open402", open);
+      if (open) document.body.classList.remove("kb-closed402");
+      else if (justClosed) document.body.classList.add("kb-closed402");
+    });
     const refocus402 = (e: Event) => { if (editable402(e.target)) document.body.classList.remove("kb-closed402"); };
     const focusOut402 = () => document.body.classList.remove("kb-closed402");
-    vv.addEventListener("resize", apply); vv.addEventListener("scroll", apply); apply();
     document.addEventListener("focusin", refocus402); document.addEventListener("pointerdown", refocus402);
     document.addEventListener("focusout", focusOut402);
-    return () => { cancelAnimationFrame(raf); vv.removeEventListener("resize", apply); vv.removeEventListener("scroll", apply);
+    return () => { unsub402();
       document.removeEventListener("focusin", refocus402); document.removeEventListener("pointerdown", refocus402);
       document.removeEventListener("focusout", focusOut402);
       document.body.classList.remove("kb-open402", "kb-closed402"); };

@@ -4,6 +4,7 @@
 // (/api/iftopia-ai) when an API key is configured, with the built-in
 // smart FAQ engine below (scored intents, Banglish, typo-tolerant) as automatic fallback so the chat never breaks.
 import { useEffect, useRef, useState } from "react";
+import { subscribeKeyboard402 } from "@/lib/keyboard402"; // i402 unified kb detector
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useLang, type Lang } from "@/lib/i18n";
@@ -660,32 +661,14 @@ export function IftopiaChat({ full = false, onClose }: { full?: boolean; onClose
     const t402 = setTimeout(check402, 350); window.addEventListener("resize", check402); window.addEventListener("orientationchange", check402);
     return () => { clearTimeout(t402); window.removeEventListener("resize", check402); window.removeEventListener("orientationchange", check402); };
   }, [full]);
-  useEffect(() => { // i311 iOS keyboard: shrink full chat box to visual viewport, restore after
-    if (!full || typeof window === "undefined" || !window.visualViewport) return;
-    const vv = window.visualViewport; let raf311 = 0;
-    // i402 viewport-stability: same baseline detection as pwa.tsx —
-    // Android resizes-content shrinks innerHeight with the keyboard,
-    // so the old innerHeight-vv.height never fired there and the
-    // shell never entered kb-open397 (chips/empty stayed, shell
-    // bottom stayed at tabbar offset under the keyboard).
-    let baseH402 = vv.height; let baseW402 = window.innerWidth; let kbOpen402 = false;
-    const apply311 = () => { cancelAnimationFrame(raf311); raf311 = requestAnimationFrame(() => {
+  useEffect(() => { // i402 unified keyboard detector (lib/keyboard402), shared with pwa.tsx tabbar
+    if (!full || typeof window === "undefined") return;
+    const unsub402 = subscribeKeyboard402(({ open, offset }) => {
       const el = sectionRef311.current; if (!el) return;
-      if (window.innerWidth !== baseW402) { baseW402 = window.innerWidth; baseH402 = vv.height; kbOpen402 = false; }
-      const focused402 = document.activeElement instanceof HTMLElement
-        && (document.activeElement.tagName === "TEXTAREA" || document.activeElement.tagName === "INPUT");
-      if (!kbOpen402 && !focused402) baseH402 = Math.max(baseH402, vv.height);
-      const drop402 = Math.max(0, baseH402 - vv.height);
-      kbOpen402 = kbOpen402 ? drop402 > 80 : drop402 > 120 && focused402;
-      // --kb397 = layout offset only (iOS); Android layout already
-      // shrank, bottom:0 is already on the keyboard, no double lift.
-      const kb397 = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      el.style.setProperty("--kb397", kbOpen402 ? `${kb397}px` : "0px");
-      el.classList.toggle("kb-open397", kbOpen402);
-    }); };
-    vv.addEventListener("resize", apply311); vv.addEventListener("scroll", apply311); apply311(); // i398 keyboard already open on entry
-    return () => { cancelAnimationFrame(raf311); vv.removeEventListener("resize", apply311);
-      vv.removeEventListener("scroll", apply311); const el397 = sectionRef311.current; if (el397) { el397.style.removeProperty("--kb397"); el397.classList.remove("kb-open397"); } };
+      el.style.setProperty("--kb397", open ? `${offset}px` : "0px");
+      el.classList.toggle("kb-open397", open);
+    });
+    return () => { unsub402(); const el397 = sectionRef311.current; if (el397) { el397.style.removeProperty("--kb397"); el397.classList.remove("kb-open397"); } };
   }, [full]);
   useEffect(() => { // i206 multi-line composer auto-grows like Muse
     const ta = taRef206.current; if (!ta) return;

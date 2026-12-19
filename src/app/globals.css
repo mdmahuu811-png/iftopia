@@ -8230,3 +8230,26 @@ html[data-theme="dark"] .camp404-heart{background:#2a2145;color:#c4b5fd;border-c
  .modal76{max-height:calc(100svh - 20px)}
  .tab307.tab328{box-sizing:border-box}
 }
+
+/* i402 kb-unify402: chat shell still sized by dvh in earlier layers
+   (min-height/max-height/height clamp), so Android address-bar
+   expand/collapse resized the shell mid-scroll; only the force
+   fallback used svh. Final shell sizing is svh everywhere; keyboard
+   state comes from the one shared detector (lib/keyboard402). */
+@media(max-width:900px){
+ .ifto58-page .mascot-chat.ifto206-full{height:clamp(300px,calc(100svh - 170px),780px);min-height:calc(100svh - 64px - env(safe-area-inset-bottom))!important;max-height:calc(100svh - 64px - env(safe-area-inset-bottom))}
+ .ifto58-page .mascot-chat.ifto206-full.kb-open397{min-height:0!important;max-height:none}
+ body:has(.ifto58-page){height:100svh}
+ .modal76{max-height:calc(92svh - var(--kb397,0px))}
+ .adm322-sheet,.adm397-box{max-height:94svh}
+}
+@media(pointer:coarse) and (max-height:500px){
+ .ifto58-page .mascot-chat.ifto206-full{height:calc(100svh - 130px);min-height:260px!important}
+ .ifto58-page .mascot-chat.ifto206-full.kb-open397{min-height:0!important}
+}
+@supports(height:100svh){
+ .auth{min-height:100svh!important}
+ .dash{min-height:calc(100svh - 72px)}
+ .side{height:calc(100svh - 67px)!important}
+ .ifto168-gate{min-height:100svh}
+}

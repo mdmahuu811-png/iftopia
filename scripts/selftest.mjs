@@ -3939,7 +3939,7 @@ ok("profile73 ajgubi sections promoter only (75 exact) i146 owner simple superse
  ok('i311 payout allocation-at-paid fifo stale receipt fields',st.includes('allocatePayout311')&&st.includes('payout-allocation-stale')&&st.includes('paidCents311: a.newPaidCents')&&st.includes('lastPayoutId311')&&st.includes('paidCents322: plan.newPaidCents')&&adm.includes('over311')); // i322 delta allocation + receipt fields
  ok('i311 amount below paid cap unknown dispute close guards',st.includes('amount-below-paid311')&&st.includes('cap-unknown311')&&st.includes('dispute-close-blocked311')&&!st.includes('export async function adminUpdateOrder308'));
  ok('i311 queues sort truncation createdAt (i329 paginated 50/page)',st.includes('truncated311')&&st.includes('byCreatedAsc311')&&st.includes('ADMIN_PAGE_SIZE329 = 50')&&adm.includes('Truncated:'));
- ok('i311 chat ios keyboard a11y',ms.includes('visualViewport')&&ms.includes('enterKeyHint="send"')&&ms.includes('role="log"')&&ms.includes('aria-live="polite"'));
+ ok('i311 chat ios keyboard a11y',ms.includes('subscribeKeyboard402')&&ms.includes('enterKeyHint="send"')&&ms.includes('role="log"')&&ms.includes('aria-live="polite"'));
  ok('i311 deterministic campaign notification ids',st.includes('camp-${key311}')&&st.includes('campaign-idempotency-mismatch311')&&st.includes('notif-${hash311')&&adm.includes('campKeyRef311'));
  ok('i311 brief bv2 canonical override',st.includes('bv2-')&&st.includes('briefVersionOfDoc311(camp309)')&&st.includes('brief-changed-since-application')&&adm.includes('terms changed since application'));
  ok('i311 profile undefined strip appeal both docs',st.includes('stripUndefined311(cleanCreator315)')&&st.includes('admin reads creators, appeal must land there too'));
@@ -3959,7 +3959,7 @@ ok("profile73 ajgubi sections promoter only (75 exact) i146 owner simple superse
   ms312=readFileSync('src/components/mascot.tsx','utf8'),bd312=readFileSync('src/lib/build.ts','utf8');
  ok('i312 unknown cap never uncapped estimate',dt312.includes('unknown cap is not unlimited')&&!dt312.includes('cap > 0 ? cap : Infinity')&&ea312.includes('estimate never above saved amount')&&od312.includes('cap87>0'));
  ok('i312 chat seal cleared on same-user sign-in',au312.includes('chat saving unsealed')&&au312.includes('removeItem("bhuiyan-chat-sealed238")'));
- ok('i312 merged chat keeps both sides',ms312.includes('ifto311-reply')&&ms312.includes('safeInternalHref311(m.href)')&&ms312.includes('visualViewport')&&ms312.includes('aria-live="polite"')&&!ms312.includes('ai-pill-menu ifto64-ai'));
+ ok('i312 merged chat keeps both sides',ms312.includes('ifto311-reply')&&ms312.includes('safeInternalHref311(m.href)')&&ms312.includes('subscribeKeyboard402')&&ms312.includes('aria-live="polite"')&&!ms312.includes('ai-pill-menu ifto64-ai'));
  ok('i312 provenance',/ITERATION = \d+/.test(bd312)&&/local-\d+/.test(bd312)); // i313 superseded
 }
 { // i313 admin deep pass A-to-Z + design consistency
@@ -7009,7 +7009,7 @@ ok("i402 expired campaign excluded from Saved view + count",
   && !R340("src/app/dashboard/campaigns/page.tsx").includes("savedOnly107 || campaignDeadlineDays(c) >= 0"));
 ok("i402 android keyboard dismiss tabbar returns, focus alone not truth",
   R340("src/components/pwa.tsx").includes("kb-closed402")
-  && R340("src/components/pwa.tsx").includes("kbWasOpen402")
+  && R340("src/components/pwa.tsx").includes("justClosed") && R340("src/lib/keyboard402.ts").includes("visualViewport")
   && R340("src/app/globals.css").includes("body.kb-closed402 .tab307")
   && R340("src/app/globals.css").includes("body.kb-open402 .tab307"));
 ok("i402 card no-deadline never overdue, dark camp404, heart label",
@@ -7137,11 +7137,19 @@ ok("i402r28 R97 FX band rules and client share 5 percent hard ceiling",
         ctx402r28).includes("receipt-fx-hard402r28"));
  } finally { unlinkSync(tmp402r28); }
 }
-ok("i402 viewport-stability402 baseline kb detect hysteresis rotate reset flush shell svh",
-  R340("src/components/pwa.tsx").includes("baseH402") && R340("src/components/pwa.tsx").includes("drop402 > 80")
-  && R340("src/components/mascot.tsx").includes("baseH402") && R340("src/components/mascot.tsx").includes("kbOpen402")
+ok("i402 viewport-stability402 baseline kb detect hysteresis flush shell svh",
+  R340("src/lib/keyboard402.ts").includes("baselines402") && R340("src/lib/keyboard402.ts").includes("drop > 80")
+  && R340("src/components/pwa.tsx").includes("subscribeKeyboard402")
+  && R340("src/components/mascot.tsx").includes("subscribeKeyboard402")
   && R340("src/app/globals.css").includes("viewport-stability402")
   && R340("src/app/globals.css").includes("body.kb-closed402 .ifto58-page .mascot-chat.ifto206-full{bottom:calc(64px"));
+ok("i402 kb-unify402 one shared detector mount/rotate kb-open split reject svh shell",
+  R340("src/lib/keyboard402.ts").includes("expectedFull402") && R340("src/lib/keyboard402.ts").includes("full * 0.72")
+  && R340("src/lib/keyboard402.ts").includes("split-screen shrink while unfocused")
+  && R340("src/lib/keyboard402.ts").includes("virtualKeyboard")
+  && !R340("src/components/pwa.tsx").includes("baseH402") && !R340("src/components/mascot.tsx").includes("baseH402")
+  && R340("src/app/globals.css").includes("kb-unify402")
+  && R340("src/app/globals.css").includes("min-height:calc(100svh - 64px"));
 ok("i402r32 multi-link proof OrderDoc proofLinks type normalize legacy links402 fallback",
   R340("src/lib/store.ts").includes("proofLinks?: ProofLink402[]")
   && R340("src/lib/store.ts").includes("export type ProofLink402 = { url: string; platform: string; id: string; countedViews: number };")
