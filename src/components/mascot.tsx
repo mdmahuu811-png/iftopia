@@ -663,14 +663,25 @@ export function IftopiaChat({ full = false, onClose }: { full?: boolean; onClose
   useEffect(() => { // i311 iOS keyboard: shrink full chat box to visual viewport, restore after
     if (!full || typeof window === "undefined" || !window.visualViewport) return;
     const vv = window.visualViewport; let raf311 = 0;
+    // i402 viewport-stability: same baseline detection as pwa.tsx —
+    // Android resizes-content shrinks innerHeight with the keyboard,
+    // so the old innerHeight-vv.height never fired there and the
+    // shell never entered kb-open397 (chips/empty stayed, shell
+    // bottom stayed at tabbar offset under the keyboard).
+    let baseH402 = vv.height; let baseW402 = window.innerWidth; let kbOpen402 = false;
     const apply311 = () => { cancelAnimationFrame(raf311); raf311 = requestAnimationFrame(() => {
       const el = sectionRef311.current; if (!el) return;
-      // i397 keyboard height as CSS var: shell bottom = keyboard, composer
-      // sits ON keyboard; old height-shrink + CSS bottom:0 double-counted
-      // and pushed everything up unbalanced (user screenshot 12:38).
+      if (window.innerWidth !== baseW402) { baseW402 = window.innerWidth; baseH402 = vv.height; kbOpen402 = false; }
+      const focused402 = document.activeElement instanceof HTMLElement
+        && (document.activeElement.tagName === "TEXTAREA" || document.activeElement.tagName === "INPUT");
+      if (!kbOpen402 && !focused402) baseH402 = Math.max(baseH402, vv.height);
+      const drop402 = Math.max(0, baseH402 - vv.height);
+      kbOpen402 = kbOpen402 ? drop402 > 80 : drop402 > 120 && focused402;
+      // --kb397 = layout offset only (iOS); Android layout already
+      // shrank, bottom:0 is already on the keyboard, no double lift.
       const kb397 = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      el.style.setProperty("--kb397", kb397 > 120 ? `${kb397}px` : "0px");
-      el.classList.toggle("kb-open397", kb397 > 120);
+      el.style.setProperty("--kb397", kbOpen402 ? `${kb397}px` : "0px");
+      el.classList.toggle("kb-open397", kbOpen402);
     }); };
     vv.addEventListener("resize", apply311); vv.addEventListener("scroll", apply311); apply311(); // i398 keyboard already open on entry
     return () => { cancelAnimationFrame(raf311); vv.removeEventListener("resize", apply311);

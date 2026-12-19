@@ -8216,3 +8216,17 @@ html[data-theme="dark"] .camp404-heart{background:#2a2145;color:#c4b5fd;border-c
 @media(max-width:900px){
  .tab328-ai::before{width:min(68px,100%)!important}
 }
+
+/* i402 viewport-stability402: tabbar final height is 64px+safe
+   (line ~6933) but chat shell sat at 72px+safe, leaving an 8px
+   background strip between composer and tabbar in portrait.
+   Flush shell to the real bar; svh (not dvh) so Android address
+   bar expand/collapse does not resize the shell/modal mid-scroll.
+   Landscape already 64px; keyboard-open bottom stays --kb397. */
+@media(max-width:900px){
+ .ifto58-page .mascot-chat.ifto206-full:not(.kb-open397){bottom:calc(64px + env(safe-area-inset-bottom))!important}
+ .ifto58-page .mascot-chat.ifto206-full.chat402-force:not(.kb-open397){height:calc(100svh - 64px - env(safe-area-inset-bottom))!important}
+ body.kb-closed402 .ifto58-page .mascot-chat.ifto206-full{bottom:calc(64px + env(safe-area-inset-bottom))!important;max-height:calc(100svh - 64px - env(safe-area-inset-bottom))}
+ .modal76{max-height:calc(100svh - 20px)}
+ .tab307.tab328{box-sizing:border-box}
+}

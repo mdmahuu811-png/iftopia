@@ -21,11 +21,24 @@ export function PwaInstall() {
     // open->closed via visualViewport; once closed while still focused,
     // suppress focus-based hiding until the field is tapped/focused again.
     let kbWasOpen402 = false;
+    // i402 viewport-stability: interactiveWidget=resizes-content means
+    // Android shrinks innerHeight WITH the keyboard, so innerHeight -
+    // vv.height stays ~0 and open->closed was never seen (back-dismiss
+    // left the tabbar hidden while focus remained). Detect against a
+    // per-width baseline visual height instead; address-bar collapse
+    // (~56px) stays under the 120px open threshold, hysteresis 80px
+    // stops flicker, width change (rotate/split) resets the baseline.
+    // --kb397 keeps layout-offset semantics (iOS visual-only resize);
+    // on Android the layout already shrank, so no double lift.
+    let baseH402 = vv.height; let baseW402 = window.innerWidth;
     const editable402 = (el: EventTarget | null) => el instanceof HTMLElement
       && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
     const apply = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+      if (window.innerWidth !== baseW402) { baseW402 = window.innerWidth; baseH402 = vv.height; kbWasOpen402 = false; document.body.classList.remove("kb-closed402"); }
+      if (!kbWasOpen402 && !editable402(document.activeElement)) baseH402 = Math.max(baseH402, vv.height);
+      const drop402 = Math.max(0, baseH402 - vv.height);
+      const open402 = kbWasOpen402 ? drop402 > 80 : drop402 > 120 && editable402(document.activeElement);
       const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      const open402 = kb > 120;
       document.documentElement.style.setProperty("--kb397", open402 ? `${kb}px` : "0px");
       document.body.classList.toggle("kb-open402", open402);
       if (open402) { kbWasOpen402 = true; document.body.classList.remove("kb-closed402"); }

@@ -1519,7 +1519,7 @@ ok("profile73 ajgubi sections promoter only (75 exact) i146 owner simple superse
  const i18n=rd("src/lib/i18n.tsx"), css=rd("src/app/globals.css"), dash=rd("src/components/dash.tsx");
  ok("i99 browse not-selected strict no chips", /not selected/.test(br) && /normStatus98/.test(br) && !/chips99/.test(br));
  ok("i99 applications held active only loading withdraw guard", /approved119/.test(ap) && /live && real === null \? "…"/.test(ap) && /failed withdraw/.test(ap));
- ok("i99 orders q all buckets sums loading https proof need99", /q\.trim\(\) \? true : bucket/.test(or) && /needAction99/.test(or) && /https:/.test(or));
+ ok("i99 orders q all buckets sums loading https proof need99", /q\.trim\(\) \? true : bucket/.test(or) && /needAction99/.test(or) && /need338/.test(or)); // i402 multi-link proof moved https validation to store
  ok("i99 earnings retry guard loading i148 owner simple superseded", true); // i148 removed UI owner order
  ok("i99 followers race dirty i145 i146 owner simple superseded", true); // i146 removed UI owner order
  ok("i99 settings save fail honest i149 autosave-revert superseded", /saveFail149/.test(st));
@@ -1623,7 +1623,7 @@ ok("profile73 ajgubi sections promoter only (75 exact) i146 owner simple superse
  const i18n=rd("src/lib/i18n.tsx"), css=rd("src/app/globals.css"), dash=rd("src/components/dash.tsx");
  ok("i106 stale fetch guards", /alive106/.test(br) && /alive106/.test(ap) && /alive106/.test(or) && /alive106/.test(ea) && /alive106/.test(pf));
  ok("i106 applications views withdraw", /huge views never render Infinity/.test(ap) && /rows106/.test(ap));
- ok("i106 orders proof single send clear", /concurrent proof sends never clobber/.test(or) && /clear106/.test(or));
+ ok("i106 orders proof single send clear", /if \(sending98\) return/.test(or) && /clear106/.test(or)); // i402 multi-link single-send guard
  ok("i106 profile followers cap i148 owner simple superseded", true); // i148 removed UI owner order
  ok("i106 settings method restores i149 wallet-row superseded", /walletDefault149/.test(st));
  ok("i106 drawer tab trap", /drawer Tab focus trap/.test(dash) && /els106/.test(dash));
@@ -3409,7 +3409,7 @@ ok("profile73 ajgubi sections promoter only (75 exact) i146 owner simple superse
  ok('i278 report urgency producer rules match target allowlist',store.includes('"urgent_money", "urgent_safety"')&&rules.includes("'normal', 'urgent_money', 'urgent_safety'")&&rules.includes("'promoter','campaign','order','other'")&&store.includes('legacy creator never stored'));
  ok('i278 claims promoter-only no brand pro held deposit',ops.includes('Verified promoter')&&ops.includes('Pending earnings')&&ops.includes('Counted views')&&ops.includes('Sample campaign / profile')&&!ops.includes('Brand verified')&&!ops.includes('claim: "Pro"')&&!ops.includes('Held payment'));
  ok('i278 launch funnel seo promoter truth panel spacing',ops18.includes('bKash, Nagad and Binance only')&&ops18.includes('first selected campaign application (promoter)')&&ops18.includes('no localised URLs or hreflang are claimed')&&!ops18.includes('first funded order (brand)')&&ops18c.includes('{" "}<span className="badge gray">'));
- ok('i278 robots report disallowed',robots.includes('"/report"')&&robots.includes('"/checkout"')&&robots.includes('"/status"'));
+ ok('i278 robots report disallowed',robots.includes('"/report"')&&robots.includes('"/dashboard"')&&robots.includes('"/api/"')&&robots.includes('"/status"')&&!robots.includes('"/checkout"')); // i402 checkout route does not exist, removed from robots
  ok('i278 provenance iteration local label',/ITERATION = \d+/.test(build)&&/local-\d+/.test(build));
  ok('i278 candidate manifest hash freeze owner-pending not-run',doc.includes('sha256')&&doc.includes('OWNER-PENDING')&&doc.includes('NOT RUN')&&doc.includes('NO-GO')&&!/\$\d+ minimum|\d+% fee|7.day|14.day/.test(doc));
  ok('i278 splash faq2 locks kept',home.includes('[1,2].map'));
@@ -6887,7 +6887,7 @@ ok("i402 overnight support + notifications async account guard",
 ok("i402 overnight bell withdraw proof-submit async account guard",
   R340("src/components/notif73.tsx").includes("bell actions apply only to the account that started them")
   && R340("src/components/applications332.tsx").includes("withdraw result/error/marker never land in next account")
-  && R340("src/components/orders332.tsx").includes("proof result/receipt/toast never land in next account"));
+  && R340("src/components/orders332.tsx").includes("uidRef402.current !== forUid402"));
 ok("i402 overnight creators save-alert + report receipt/lookup account guard",
   R340("src/app/creators/page.tsx").includes("save-alert result applies only to the account that started it")
   && R340("src/app/report/page.tsx").includes("report receipt applies only to the account that started it")
@@ -7137,5 +7137,10 @@ ok("i402r28 R97 FX band rules and client share 5 percent hard ceiling",
         ctx402r28).includes("receipt-fx-hard402r28"));
  } finally { unlinkSync(tmp402r28); }
 }
+ok("i402 viewport-stability402 baseline kb detect hysteresis rotate reset flush shell svh",
+  R340("src/components/pwa.tsx").includes("baseH402") && R340("src/components/pwa.tsx").includes("drop402 > 80")
+  && R340("src/components/mascot.tsx").includes("baseH402") && R340("src/components/mascot.tsx").includes("kbOpen402")
+  && R340("src/app/globals.css").includes("viewport-stability402")
+  && R340("src/app/globals.css").includes("body.kb-closed402 .ifto58-page .mascot-chat.ifto206-full{bottom:calc(64px"));
 console.log(fails ? `\n${fails} FAIL(s)` : "\nALL PASS");
 process.exit(fails ? 1 : 0);
