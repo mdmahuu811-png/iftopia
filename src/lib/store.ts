@@ -15,12 +15,6 @@ const timeout = <T,>(p: Promise<T>, ms = 6000) =>
   Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error("firestore-timeout")), ms))]);
 // i314 deadlines are Asia/Dhaka end-of-day (UI promise), not UTC today
 export const todayDhaka314 = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
-// i402r59 view-ledger entry date is the Asia/Dhaka calendar day the
-// owner counted the views (was UTC slice: an approve/recount at
-// 00:00-05:59 Dhaka stamped yesterday). Date-only, no time stored,
-// so legacy entries cannot be re-dated at display; fix is writer-side.
-export const viewLedgerDate402r59 = (now: Date = new Date()) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(now);
 
 
 // ---- i311 shared helpers ----
@@ -606,7 +600,7 @@ export function dedupeApps236(items: AppDoc[]): AppDoc[] {
 export type AppDoc = { id: string; campaignId: string; campaignTitle: string; creatorUid: string; creatorName: string; status: string; quote: number; expectedViews: string; reason?: string; pitch?: string; audience402?: string; avgViews402?: string; pitchChips402?: string[]; orderId?: string; platformLink?: string; deliveryDate?: string; shortlisted308?: boolean; briefVersion?: string; createdAt?: string; statusMissing402?: boolean }; // i402 admin recovery flag
 function mapApp(id: string, d: Record<string, unknown>): AppDoc {
   const s = (k: string, fb = "") => (typeof d[k] === "string" ? (d[k] as string) : fb);
-  return { id, campaignId: s("campaignId"), campaignTitle: s("campaignTitle", "Campaign"), creatorUid: s("creatorUid"), creatorName: s("creatorName", "Creator"), status: appStatus387(s("status")) || s("status").trim().toLowerCase() || "applied", /* i387 canonical waiting/selected/rejected/withdrawn; unknown stays visible as-is */ quote: typeof d.quote === "number" ? d.quote : typeof d.price === "number" ? d.price : 0, expectedViews: String(d.expectedViews ?? ""), reason: s("reason") || s("rejectionReason"), pitch: s("pitch"), audience402: s("audience402") || (s("pitch").match(/^Audience (.+?) · Average views /)?.[1] ?? ""), avgViews402: s("avgViews402") || (s("pitch").match(/Average views (.+?) · /)?.[1] ?? ""), pitchChips402: Array.isArray(d.pitchChips402) ? d.pitchChips402.map(String) : s("pitch").split(" · ").slice(2), orderId: s("orderId"), platformLink: channelLinkNorm402r51(d.platformLink), deliveryDate: searchTraceNorm402r48(d.deliveryDate) /* i402r49 */, shortlisted308: d.shortlisted308 === true, briefVersion: s("briefVersion") || undefined, createdAt: isoOf311(d.createdAt) || undefined, statusMissing402: !s("status").trim() }; // i402 missing status LOOKS waiting above but store refuses it — admin needs the truth to offer recovery
+  return { id, campaignId: s("campaignId"), campaignTitle: s("campaignTitle", "Campaign"), creatorUid: s("creatorUid"), creatorName: s("creatorName", "Creator"), status: appStatus387(s("status")) || s("status").trim().toLowerCase() || "applied", /* i387 canonical waiting/selected/rejected/withdrawn; unknown stays visible as-is */ quote: typeof d.quote === "number" ? d.quote : typeof d.price === "number" ? d.price : 0, expectedViews: String(d.expectedViews ?? ""), reason: s("reason") || s("rejectionReason"), pitch: s("pitch"), audience402: s("audience402") || (s("pitch").match(/^Audience (.+?) · Average views /)?.[1] ?? ""), avgViews402: s("avgViews402") || (s("pitch").match(/Average views (.+?) · /)?.[1] ?? ""), pitchChips402: Array.isArray(d.pitchChips402) ? d.pitchChips402.map(String) : s("pitch").split(" · ").slice(2), orderId: s("orderId"), platformLink: s("platformLink"), deliveryDate: s("deliveryDate"), shortlisted308: d.shortlisted308 === true, briefVersion: s("briefVersion") || undefined, createdAt: isoOf311(d.createdAt) || undefined, statusMissing402: !s("status").trim() }; // i402 missing status LOOKS waiting above but store refuses it — admin needs the truth to offer recovery
 }
 async function queryApps(field: string, uid: string): Promise<AppDoc[]> {
   try {
@@ -873,11 +867,7 @@ export function normalizeProofLinks402(raw: unknown, legacyLink = ""): ProofLink
     const key = parsed.platform + ":" + parsed.id;
     if (seen.has(key) || out.length >= PROOF_LINKS_MAX402) return;
     seen.add(key);
-    // i402r38 https proof canonical: i100 https-only guard was dropped in
-    // the multi-link rewrite; FB/TikTok-short canonical kept raw http://
-    // (accepted but never viewable). Upgrade here so every surface
-    // (admin card/registry, promoter list, stored doc) sees https.
-    out.push({ url: parsed.canonical.replace(/^http:\/\//i, "https://"), platform: parsed.platform, id: parsed.id,
+    out.push({ url: parsed.canonical, platform: parsed.platform, id: parsed.id,
       countedViews: Number.isInteger(countedRaw) && Number(countedRaw) > 0 ? Number(countedRaw) : 0 });
   };
   if (Array.isArray(raw)) for (const x of raw) {
@@ -887,128 +877,11 @@ export function normalizeProofLinks402(raw: unknown, legacyLink = ""): ProofLink
   if (!out.length && legacyLink) push(legacyLink, 0);
   return out;
 }
-export const proofLinksOf402 = (d: Record<string, unknown>): ProofLink402[] => {
-  const links402r36 = normalizeProofLinks402(d.proofLinks
+export const proofLinksOf402 = (d: Record<string, unknown>): ProofLink402[] =>
+  normalizeProofLinks402(d.proofLinks
     ?? (d.proof && typeof d.proof === "object" ? (d.proof as Record<string, unknown>).links402 : undefined),
     proofLinkTruth402r25(d));
-  // i402r36 divergent truth: proofLink (the card/registry truth) not
-  // inside proofLinks (stale list after a single-link correction /
-  // legacy write) was never author-checked or registry-claimed on
-  // approve — only the stale extras were. Prepend the truth link so
-  // EVERY surface judges the same set (21 only in divergent legacy;
-  // submission cap stays 20 in updateOrder).
-  const truth402r36 = normalizeProofLinks402(
-    [{ url: proofLinkTruth402r25(d) }])[0];
-  if (truth402r36 && !links402r36.some((l) =>
-      l.platform === truth402r36.platform && l.id === truth402r36.id))
-    return [truth402r36, ...links402r36];
-  return links402r36;
-}
-export type OrderDoc = { id: string; title: string; withName: string; status: string; amount: number; creatorUid: string; proofLink: string; proofLinks?: ProofLink402[]; deadlineDate314?: string; creatorUsername: string; rights?: RightsMap; rightsFrozenAt?: string; proof?: ProofState; deliveryDate?: string; ratePerMillion?: number; countedViews?: number; campaignId?: string; applicationId?: string; amountCents?: number; revisionsIncluded: number; revisions: RevisionRequest[]; extensions: ExtensionRequest[]; campaignTitle?: string; adminNote?: string; adminNote319?: string; adminNoteHistory402r44?: { note: string; at: string; views: number; amountCents: number; approve: boolean }[]; adminFlag?: string; viewLedger308?: { date: string; views: number; note: string }[]; cancelRequestStatus?: string; capCents309?: number; paidCents311?: number; lastPayoutId311?: string; brand311?: string; platform311?: string; createdAt?: string; proofVersions324?: ProofVersion324[]; expectedViews338?: number; logoLink338?: string; recount341?: { status: string; note: string; at: string }; recountHistory385?: { status: string; note: string; at: string; prevStatus: string; prevAmountCents386?: number; newAmountCents386?: number; registry387?: string; prevViews402r19?: number; newViews402r19?: number }[]; revisionHistory387?: { note: string; at: string; prevStatus: string; amountCents: number }[]; proofApprovedAt308?: string; proofSubmittedAt402?: string; amountKnown402r25?: boolean; proofStatus402r50?: string }; // i402r50 legacy proof.status, admin display only // i324 (0.2) version history; i338 (1.3) expected-views snapshot + logo thumbnail
-// i402r46 adminFlag was a dead field: no writer anywhere, never shown
-// on the admin order card, yet in ADMIN_SEARCH_KEYS380 — a legacy/manual
-// value matched search invisibly (phantom match, no way to see/clear).
-// Fix: card now displays it (page.tsx); whitespace-only normalises away
-// so no blank flag line/search noise. Setting/clearing stays owner call.
-// i402r46-pure-start (adminFlag normalise; selftest sims)
-export function adminFlagNorm402r46(raw: unknown): string | undefined {
-  if (typeof raw !== "string") return undefined;
-  const t402r46 = raw.trim();
-  return t402r46 ? t402r46 : undefined;
-}
-// i402r46-pure-end
-// i402r47 brand311/platform311 were searchable but never shown on the
-// admin order card (phantom match when title differs from brand), and
-// lastPayoutId311 (written at payout allocation) was neither shown nor
-// searchable — paid badge named the amount but not which payout paid it.
-// Fix: card shows Brand/Platform + Last payout id; id joins search keys;
-// whitespace-only values normalise away like adminFlag.
-// i402r47-pure-start (order trace normalise; selftest sims)
-export function orderTraceNorm402r47(raw: unknown): string | undefined {
-  if (typeof raw !== "string") return undefined;
-  const t402r47 = raw.trim();
-  return t402r47 ? t402r47 : undefined;
-}
-// i402r47-pure-end
-// i402r48 verificationStatus (promoter card showed only the verified
-// badge), cancelRequestStatus approved/rejected (only "requested"
-// showed), reporterUid (report card) and senderUid (contact card,
-// guest badge only) were searchable but never displayed — phantom
-// matches with no visible reason. Fix: cards show the value;
-// whitespace-only normalises away like adminFlag/order trace.
-// i402r48-pure-start (search trace normalise; selftest sims)
-export function searchTraceNorm402r48(raw: unknown): string | undefined {
-  if (typeof raw !== "string") return undefined;
-  const t402r48 = raw.trim();
-  return t402r48 ? t402r48 : undefined;
-}
-// i402r48-pure-end
-// i402r50 three display gaps: campaign desc was searchable but shown
-// only inside Edit/preview (card never named the brief promoters work
-// under); socials rendered key + host only, so the actual handle/URL
-// value that search matched stayed invisible; legacy proof.status is
-// not in ProofState and no writer sets it, yet admin search indexes
-// it — a legacy "submitted" with no link read as "Not yet" on the
-// card. Fix is display/normalise only: brief + socials trim/blank-
-// drop in the admin mappers, proof status surfaces as its own
-// admin-only field; no money path, approve gate or writer changes.
-// i402r50-pure-start (brief/socials/proof-status normalise; selftest sims)
-export function briefTextNorm402r50(raw: unknown): string | undefined {
-  if (typeof raw !== "string") return undefined;
-  const t402r50 = raw.trim();
-  return t402r50 ? t402r50 : undefined;
-}
-export function socialsNorm402r50(raw: unknown): Record<string, string> {
-  const out402r50: Record<string, string> = {};
-  if (!raw || typeof raw !== "object" || Array.isArray(raw))
-    return out402r50;
-  for (const [k402r50, v402r50] of Object.entries(
-      raw as Record<string, unknown>)) {
-    const t402r50 = briefTextNorm402r50(v402r50);
-    if (t402r50) out402r50[k402r50] = t402r50;
-  }
-  return out402r50;
-}
-export function proofStatusNorm402r50(raw: unknown): string | undefined {
-  return briefTextNorm402r50(raw);
-}
-// i402r50-pure-end
-// i402r51 two display gaps: application platformLink is in
-// ADMIN_SEARCH_KEYS380 yet the admin card rendered only the words
-// "Channel link" — no value, no host/warn chip, so a search match
-// on the handle stayed invisible and a lookalike host hid behind
-// the label; mapper also kept surrounding whitespace. Campaign
-// assetPack colour/tagline/donts existed only inside the Edit
-// form (card showed just the logo thumb), so the terms promoters
-// work under were invisible without opening Edit. Fix is
-// display/normalise only: channel link trim/blank-drop in mapApp,
-// asset pack re-trimmed in the admin campaign mapper (shape kept,
-// blank fields stay "" so Edit/validate never see undefined), card
-// shows value + host chip and a collapsed logo-pack details; no
-// writer, money path or approve gate changes.
-// i402r51-pure-start (channel-link/asset-pack normalise; selftest sims)
-export function channelLinkNorm402r51(raw: unknown): string | undefined {
-  if (typeof raw !== "string") return undefined;
-  const t402r51 = raw.trim();
-  return t402r51 ? t402r51 : undefined;
-}
-export function assetPackNorm402r51(raw: unknown):
-    { logoLink: string; colour: string; tagline: string;
-      donts: string } | undefined {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw))
-    return undefined;
-  const o402r51 = raw as Record<string, unknown>;
-  const pack402r51 = {
-    logoLink: channelLinkNorm402r51(o402r51.logoLink) || "",
-    colour: channelLinkNorm402r51(o402r51.colour) || "",
-    tagline: channelLinkNorm402r51(o402r51.tagline) || "",
-    donts: channelLinkNorm402r51(o402r51.donts) || "" };
-  if (!pack402r51.logoLink && !pack402r51.colour
-      && !pack402r51.tagline && !pack402r51.donts) return undefined;
-  return pack402r51;
-}
-// i402r51-pure-end
-// i402r52 helpers live inside the i380 pure block below (search extraction).
+export type OrderDoc = { id: string; title: string; withName: string; status: string; amount: number; creatorUid: string; proofLink: string; proofLinks?: ProofLink402[]; deadlineDate314?: string; creatorUsername: string; rights?: RightsMap; rightsFrozenAt?: string; proof?: ProofState; deliveryDate?: string; ratePerMillion?: number; countedViews?: number; campaignId?: string; applicationId?: string; amountCents?: number; revisionsIncluded: number; revisions: RevisionRequest[]; extensions: ExtensionRequest[]; campaignTitle?: string; adminNote?: string; adminFlag?: string; viewLedger308?: { date: string; views: number; note: string }[]; cancelRequestStatus?: string; capCents309?: number; paidCents311?: number; lastPayoutId311?: string; brand311?: string; platform311?: string; createdAt?: string; proofVersions324?: ProofVersion324[]; expectedViews338?: number; logoLink338?: string; recount341?: { status: string; note: string; at: string }; recountHistory385?: { status: string; note: string; at: string; prevStatus: string; prevAmountCents386?: number; newAmountCents386?: number; registry387?: string; prevViews402r19?: number; newViews402r19?: number }[]; revisionHistory387?: { note: string; at: string; prevStatus: string; amountCents: number }[]; proofApprovedAt308?: string; proofSubmittedAt402?: string; amountKnown402r25?: boolean }; // i324 (0.2) version history; i338 (1.3) expected-views snapshot + logo thumbnail
 // i319 (0.8) adminNote/adminFlag are admin-only surface: promoter-facing
 // reads never carry them in the mapped object (internal notes now live in
 // the admin-only adminNotes collection; legacy order.adminNote values are
@@ -1016,23 +889,17 @@ export function assetPackNorm402r51(raw: unknown):
 // i391 admin never sees a fake demo state for a missing-status order
 function mapOrder(id: string, d: Record<string, unknown>, admin319 = false): OrderDoc {
   const s = (k: string, fb = "") => (typeof d[k] === "string" ? (d[k] as string) : fb);
-  return { id, title: s("packageName", s("title", "Logo promotion order")), withName: s("creatorName", "Creator"), status: s("status") || (admin319 ? "unknown (no status)" : "demo-pending-payment"), amount: Number.isInteger(d.amountCents) ? Number(d.amountCents) / 100 : typeof d.amount === "number" ? d.amount : 0, amountCents: Number.isInteger(d.amountCents) ? Number(d.amountCents) : undefined, amountKnown402r25: moneyKnown402r25(d), applicationId: s("applicationId") || undefined, creatorUid: s("creatorUid"), proofLink: linkValueNorm402r52(d.proofLink) || "" /* i402r52 trim/blank-drop */, proofLinks: proofLinksOf402(d), deadlineDate314: s("deadlineDate314") || undefined, creatorUsername: searchTraceNorm402r48(d.creatorUsername) || "" /* i402r49 */, rights: d.rights ? normalizeRights(d.rights) : undefined, rightsFrozenAt: s("rightsFrozenAt"), proof: (admin319 ? proofNorm402r53(d.proof) : d.proof) as ProofState | undefined, /* i402r53 admin links trimmed string-only, promoter path unchanged */ deliveryDate: s("deliveryDate") || undefined, ratePerMillion: typeof d.ratePerMillion === "number" && Number.isFinite(d.ratePerMillion) && d.ratePerMillion > 0 ? d.ratePerMillion
+  return { id, title: s("packageName", s("title", "Logo promotion order")), withName: s("creatorName", "Creator"), status: s("status") || (admin319 ? "unknown (no status)" : "demo-pending-payment"), amount: Number.isInteger(d.amountCents) ? Number(d.amountCents) / 100 : typeof d.amount === "number" ? d.amount : 0, amountCents: Number.isInteger(d.amountCents) ? Number(d.amountCents) : undefined, amountKnown402r25: moneyKnown402r25(d), applicationId: s("applicationId") || undefined, creatorUid: s("creatorUid"), proofLink: s("proofLink"), proofLinks: proofLinksOf402(d), deadlineDate314: s("deadlineDate314") || undefined, creatorUsername: s("creatorUsername"), rights: d.rights ? normalizeRights(d.rights) : undefined, rightsFrozenAt: s("rightsFrozenAt"), proof: (d.proof as ProofState) || undefined, deliveryDate: s("deliveryDate") || undefined, ratePerMillion: typeof d.ratePerMillion === "number" && Number.isFinite(d.ratePerMillion) && d.ratePerMillion > 0 ? d.ratePerMillion
       : Number.isInteger(d.ratePerMillionCents239) && Number(d.ratePerMillionCents239) > 0 ? Number(d.ratePerMillionCents239) / 100 : undefined, // i308 order stores cents239
       countedViews: typeof d.countedViews === "number" && Number.isFinite(d.countedViews) ? Math.max(0, d.countedViews) : undefined, campaignId: s("campaignId") || undefined, revisionsIncluded: normaliseRevisionsIncluded(d.revisionsIncluded), revisions: normaliseRevisions(d.revisionRequests), extensions: normaliseExtensions(d.extensionRequests), campaignTitle: s("campaignTitle") || undefined,
     adminNote: admin319 ? s("adminNote") || undefined : undefined,
-    adminFlag: admin319 ? adminFlagNorm402r46(d.adminFlag) : undefined, // i319 admin-only; i402r46 trim/blank-drop
-    proofStatus402r50: admin319 ? proofStatusNorm402r50(
-      (d.proof && typeof d.proof === "object"
-        ? (d.proof as Record<string, unknown>).status : undefined))
-      : undefined, // i402r50 legacy proof.status display only, never a gate
-    cancelRequestStatus: searchTraceNorm402r48(d.cancelRequestStatus), // i402r48 trim/blank-drop
+    adminFlag: admin319 ? s("adminFlag") || undefined : undefined, // i319
+    cancelRequestStatus: s("cancelRequestStatus") || undefined,
     capCents309: Number.isInteger(d.capCents309) ? Math.max(0, Number(d.capCents309)) : undefined,
     paidCents311: Number.isInteger(d.paidCents311) ? Math.max(0, Number(d.paidCents311)) : 0,
-    lastPayoutId311: orderTraceNorm402r47(d.lastPayoutId311), brand311: orderTraceNorm402r47(d.brand311),
-    platform311: orderTraceNorm402r47(d.platform311), // i402r47 trim/blank-drop
-    createdAt: isoOf311(d.createdAt) || undefined, // i402r54 was swallowed by r47 line comment
-    proofSubmittedAt402: isoOf311(d.proofSubmittedAt402) || undefined, // i402r54 proof age/submitted truth
-    proofVersions324: admin319 ? proofVersionLinksNorm402r53(mapProofVersions324(d.proofVersions324)) : mapProofVersions324(d.proofVersions324), // i324 tolerant; i402r53 admin blank/padded version links normalised
+    lastPayoutId311: s("lastPayoutId311") || undefined, brand311: s("brand311") || undefined,
+    platform311: s("platform311") || undefined, createdAt: isoOf311(d.createdAt) || undefined, proofSubmittedAt402: isoOf311(d.proofSubmittedAt402) || undefined,
+    proofVersions324: mapProofVersions324(d.proofVersions324), // i324 tolerant
     expectedViews338: typeof d.expectedViews338 === "number" && d.expectedViews338 > 0
       ? Math.floor(d.expectedViews338) : undefined, // i338 (1.3)
     logoLink338: normaliseAssetPack(d.assetPack314)?.logoLink || undefined, // i338 logo snapshot thumb
@@ -1100,9 +967,6 @@ export async function updateOrder(id: string, patch: Record<string, unknown>) {
       throw new Error("proof-links-invalid402"); // unparseable or duplicate link
     clean.proofLinks = nextLinks402;
     if (!clean.proofLink) clean.proofLink = nextLinks402[0].url;
-    else if (typeof clean.proofLink === "string") // i402r38 truth field https-canonical too, never raw http
-      clean.proofLink = normalizeProofLinks402([{ url: clean.proofLink }])[0]?.url
-        || clean.proofLink.replace(/^http:\/\//i, "https://");
   }
   const { auth, db } = await import("@/lib/firebase"); // i324 version author = signed-in uid
   const { doc, runTransaction, serverTimestamp } = await import("firebase/firestore");
@@ -1184,7 +1048,7 @@ export async function updateOrder(id: string, patch: Record<string, unknown>) {
     } else if (proofPatch324 && String(proofPatch324.liveLink || "").trim()) {
       // i402r25 liveLink-only submit: stamp the ONE truth field too,
       // so no surface ever reads a different post than the registry.
-      sync402.proofLink = String(proofPatch324.liveLink).trim().replace(/^http:\/\//i, "https://"); // i402r38 https truth
+      sync402.proofLink = String(proofPatch324.liveLink).trim();
     }
     if (["Proof submitted", "proof_submitted"].includes(String(clean.status || "")))
       sync402.proofSubmittedAt402 = serverTimestamp();
@@ -1305,11 +1169,10 @@ async function attachFunding334(camps: AdminCampaign[]): Promise<AdminCampaign[]
 function mapAdminCampaign329(id: string, d: Record<string, unknown>): AdminCampaign {
   const m = mapCampaign(id, d);
   return { id, title: m.title, brand: m.brand, budget: m.budget,
-    status: campaignStatus386(d.status) || String(d.status || "draft").trim().toLowerCase() || "draft", category: m.category, desc: briefTextNorm402r50(m.desc), // i386 desc was dropped in mapping: Edit/Clone loaded an empty brief and a draft/paused save wiped it; i402r50 trim/blank-drop for card display
+    status: campaignStatus386(d.status) || String(d.status || "draft").trim().toLowerCase() || "draft", category: m.category, desc: m.desc, // i386 desc was dropped in mapping: Edit/Clone loaded an empty brief and a draft/paused save wiped it
     creatorsNeeded: m.creatorsNeeded, selected: m.selected, applied: m.applied,
     ratePerMillion: m.ratePerMillion, platform: m.platform,
-    deadlineDate: m.deadlineDate, funded: m.funded,
-    assetPack: assetPackNorm402r51(m.assetPack), // i402r51 trim/blank-drop for card display
+    deadlineDate: m.deadlineDate, funded: m.funded, assetPack: m.assetPack,
     rights: m.rights, briefVersion: m.briefVersion, createdAt: m.createdAt,
     budgetCents: m.budgetCents, rateCents: m.rateCents };
 }
@@ -1732,7 +1595,7 @@ export async function createDisputeDoc(uid: string, f: Record<string, unknown>):
 function mapDispute329(id: string, d: Record<string, unknown>): DisputeDoc {
   const str = (k: string) => String(d[k] || "");
   return { id, orderId: str("orderId"), reason: str("reason"), detail: str("detail"),
-    evidenceLink: linkValueNorm402r52(d.evidenceLink) || "", // i402r52 trim/blank-drop; i384 "Open" sorts/badges as open
+    evidenceLink: str("evidenceLink"), // i384 "Open" sorts/badges as open
     status: str("status").trim().toLowerCase() || "open",
     raisedBy: str("raisedBy"),
     resolutionReason319: str("resolutionReason319") || undefined, // i319
@@ -2324,8 +2187,7 @@ export const csvCell338 = (v: unknown): string => {
   return `"${guarded338.replace(/"/g, '""')}"`;
 };
 export type PayoutCsvRow338 = PayoutRunRow338 & { ownerUid?: string; account: string;
-  holderName?: string; receipts322?: { trxId: string; bdtPaisa: number; paidAt: string;
-    method?: string }[] }; // i402r55 receipt method rides along for the BDT rule below
+  holderName?: string; receipts322?: { trxId: string; bdtPaisa: number; paidAt: string }[] };
 // Masked, filtered payout CSV (1.4): account + TrxID never leave in full,
 // filter is status (all|pending|paid|failed) x method (all|bKash|Nagad|
 // Binance). Returns the CSV text and how many data rows it carries.
@@ -2341,16 +2203,7 @@ export function payoutCsv338(rows: PayoutCsvRow338[],
     (centsOf250(p) / 100).toFixed(2), (payoutPaidCents322(p) / 100).toFixed(2),
     (payoutRemainingCents322(p) / 100).toFixed(2), p.status, p.createdAt || "",
     (p.receipts322 || []).map((r) => maskTrx322(r.trxId)).join(" "),
-    // i402r55 Binance pays USD, no BDT sent: a blank-FX Binance
-    // receipt stores bdtPaisa = usdCents (fx 1 placeholder), so
-    // summing it here exported an invented taka figure ($100
-    // Binance read as bdtTotal 100.00) while the BDT tile, 360
-    // and receipt card all exclude Binance. Same rule here:
-    // receipt-method OR payout-method Binance never counts as BDT
-    // (legacy receipts may lack a method; valid ones must match).
-    ((p.receipts322 || []).filter((r) => r.method !== "Binance"
-      && p.method !== "Binance")
-      .reduce((sum, r) => sum + (r.bdtPaisa || 0), 0) / 100).toFixed(2),
+    ((p.receipts322 || []).reduce((sum, r) => sum + (r.bdtPaisa || 0), 0) / 100).toFixed(2),
     (p.receipts322 || []).length ? p.receipts322![p.receipts322!.length - 1].paidAt : ""]);
   return { csv: "\uFEFF" + [head338, ...body338].map((r) => r.map(csvCell338).join(",")).join("\r\n"), // i381 CRLF
     count: kept338.length }; // BOM: Bengali names open correctly in Excel
@@ -2408,8 +2261,7 @@ export function ageText339(ageMs: number | null): string {
 }
 export type TriageRow339 = { kind: TriageKind339; id: string; tab: string;
   title: string; detail: string; status: string; createdAt?: string;
-  moneyCents: number | null; // null = no recorded money figure, never invented
-  moneyNote402r34?: string }; // i402r34 application money is a CAP, never owed; "cap unknown" when enrichment failed
+  moneyCents: number | null }; // null = no recorded money figure, never invented
 // Age × money score: kind weight × (1 + age hours + money-as-age),
 // where recorded money adds 12h per 10× dollars ($9→+12h, $99→+24h,
 // $999→+36h). An old small item, a fresh big payout and a $0 ticket
@@ -2627,7 +2479,6 @@ export const BACKUP_COLS381 = ["campaigns", "applications", "orders", "payoutReq
   "tickets", "disputes", "reports", "auditLogs", "campaignFunding", "promoterAdmin341",
   "contactMessages", "reviews", "notifications", "siteConfig", "payoutLedger353",
   "payoutTrxIds353", "adminNotes", "mailQueue343", "proofRegistry377",
-  "fundingRefRegistry402r37", // i402r37 funding TxID claims in backup (admin-read rules)
   "reportStatus", "usernames", "creatorProfiles", "payoutClaims402"] as const; // i402r11 claims in backup (admin-read rules), never silently excluded // i368+i377+i379+i398 creatorProfiles (admin read in rules); savedSearches+threads stay excluded (owner/participant-only rules)
 // i381 count-only preflight: warn BEFORE downloading a huge JSON on
 // a phone (23 collections × 5000 cap). Aggregates only, no doc reads;
@@ -2775,16 +2626,8 @@ export function auditCsv368(rows: { when?: string; actor?: string; action: strin
 // the owner actually sees/types: "$1,250.50" vs amountCents 125050,
 // "@md_mahuu" vs "md mahuu", promoter name looked up outside the
 // payout row, Dhaka calendar date vs UTC stamp.
-// i402r56 Bangla digits fold to ASCII here (the one norm behind
-// haystack + query): the owner types ১২৫০ / ২০২৬-১২-১৮ / ৬৭৮ on a
-// Bangla keyboard and parseViews338/parseAmt150 already accept
-// Bangla digits, but search compared them against ASCII amount/
-// date/last-3 forms and matched nothing; record text carrying
-// Bangla digits ("৫০০ টাকা") was likewise unfindable as "500".
 const norm380 = (s: unknown): string => String(s ?? "")
-  .normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-  .replace(/[০-৯]/g, (d402r56) =>
-    String("০১২৩৪৫৬৭৮৯".indexOf(d402r56))); // i402r56 Bangla digits
+  .normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const compact380 = (s: string): string =>
   s.replace(/[^a-z0-9\u0980-\u09ff]+/g, "");
 const spaced380 = (s: string): string =>
@@ -2813,75 +2656,6 @@ const dhakaDate380 = (iso: string): string => {
     { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" })
     .format(new Date(t)); } catch { return ""; }
 };
-// i402r52 link-value display/search gaps: campaign/order "Logo"
-// was label-only when no thumbnail rendered (value invisible, and
-// assetPack.logoLink was not search-indexed at all — nested object
-// never flattened); order live post / Video N / screenshot showed
-// only a host chip while proofLink/proof.liveLink were searchable
-// (phantom match: search hit, value nowhere on card), and
-// screenshot/proofLinks urls were not indexed; assetPack
-// colour/tagline/donts became visible in r51 but stayed
-// unsearchable (reverse gap). Same label-only family: dispute /
-// report evidence and dispute submitted links had no value and
-// no host chip. Fix is display/search/normalise only: values +
-// host chips on card, nested assetPack/proof/proofLinks flattened
-// into admin search text, proofLink/evidenceLink trimmed in
-// mappers; no writer, money path or approve gate changes.
-// i402r52-pure-start (link-value / asset-pack search normalise; selftest sims)
-export function linkValueNorm402r52(raw: unknown): string | undefined {
-  if (typeof raw !== "string") return undefined;
-  const t402r52 = raw.trim();
-  return t402r52 ? t402r52 : undefined;
-}
-export function assetPackSearchParts402r52(raw: unknown): string[] {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
-  const o402r52 = raw as Record<string, unknown>;
-  return ["logoLink", "colour", "tagline", "donts"]
-    .map((k402r52) => linkValueNorm402r52(o402r52[k402r52]))
-    .filter((v402r52): v402r52 is string => !!v402r52);
-}
-export function proofLinkSearchParts402r52(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  const out402r52: string[] = [];
-  for (const x402r52 of raw) {
-    if (!x402r52 || typeof x402r52 !== "object") continue;
-    const y402r52 = x402r52 as Record<string, unknown>;
-    const url402r52 = linkValueNorm402r52(y402r52.url);
-    if (url402r52) out402r52.push(url402r52);
-    const plat402r52 = linkValueNorm402r52(y402r52.platform);
-    if (plat402r52) out402r52.push(plat402r52);
-  }
-  return out402r52;
-}
-// i402r52-pure-end
-// i402r53 proof-pack raw cast: mapOrder passed d.proof through
-// untrimmed, so a legacy/manual non-string liveLink/screenshotLink
-// crashed admin render at .trim() and the screenshot thumb used
-// the raw padded value while its text link used the trimmed one;
-// proof-version link/screenshot were String()-cast untrimmed, so
-// a blank-space screenshot rendered a blank label + unreadable
-// host chip. Fix is admin-display normalise only (promoter mapper
-// path unchanged): trimmed string links, non-object proof pack
-// dropped, blank version links dropped; no writer/money/gate.
-// i402r53-pure-start (proof pack / version link normalise; selftest sims)
-export function proofNorm402r53(raw: unknown):
-    Record<string, unknown> | undefined {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw))
-    return undefined;
-  const o402r53 = raw as Record<string, unknown>;
-  const t402r53 = (v: unknown) =>
-    typeof v === "string" ? v.trim() : "";
-  return { ...o402r53, liveLink: t402r53(o402r53.liveLink),
-    screenshotLink: t402r53(o402r53.screenshotLink) };
-}
-export function proofVersionLinksNorm402r53<
-    T extends { link: string; screenshot: string }>(list: T[]): T[] {
-  return list.map((v402r53) => ({ ...v402r53,
-      link: (v402r53.link || "").trim(),
-      screenshot: (v402r53.screenshot || "").trim() }))
-    .filter((v402r53) => v402r53.link || v402r53.screenshot);
-}
-// i402r53-pure-end
 // Top-level string fields shown on admin cards (or in their detail).
 export const ADMIN_SEARCH_KEYS380 = ["id", "uid", "ownerUid", "creatorUid",
   "campaignId", "orderId", "applicationId", "targetId", "raisedBy",
@@ -2890,9 +2664,9 @@ export const ADMIN_SEARCH_KEYS380 = ["id", "uid", "ownerUid", "creatorUid",
   "brand", "category", "location", "status", "method", "reference",
   "subject", "body", "topic", "email", "message", "reason", "detail",
   "text", "targetName", "targetType", "contact", "urgency", "platform",
-  "platformLink", "proofLink", "logoLink338", "evidenceLink", "pitch", "expectedViews", "deliveryDate", // i402r52 logo/evidence values now on card
+  "platformLink", "proofLink", "pitch", "expectedViews", "deliveryDate",
   "deadlineDate", "desc", "bio", "followers", "appeal314", "adminNote",
-  "adminFlag", "brand311", "platform311", "lastPayoutId311", "cancelRequestStatus", // i402r47 payout trace searchable
+  "adminFlag", "brand311", "platform311", "cancelRequestStatus",
   "verificationStatus", "actor", "action", "target"] as const;
 const CENTS_KEYS380 = ["amountCents", "budgetCents", "rateCents",
   "paidCents322", "paidCents311", "capCents309", "grossCents234",
@@ -2937,16 +2711,7 @@ export function adminSearchText380(o: unknown, extra380: unknown[] = []): string
     Object.entries(r.socials as Record<string, unknown>)
       .forEach(([k, v]) => { if (v) { add(k); add(v); } });
   const proof = r.proof as Record<string, unknown> | undefined;
-  if (proof) { add(proof.liveLink); add(proof.status);
-    add(proof.screenshotLink); } // i402r52 screenshot value on card
-  // i402r52 nested logo pack + per-video proof links: values are
-  // on the card (colour/tagline/donts since r51, logo/video urls
-  // now), so search must find them — never phantom, never blind.
-  assetPackSearchParts402r52(r.assetPack).forEach(add);
-  proofLinkSearchParts402r52(r.proofLinks).forEach(add);
-  if (Array.isArray(r.proofVersions324))
-    r.proofVersions324.forEach((x) => { const y = x as Record<string, unknown>;
-      add(y.link); add(y.screenshot); });
+  if (proof) { add(proof.liveLink); add(proof.status); }
   if (Array.isArray(r.replies))
     r.replies.forEach((x) => { const y = x as Record<string, unknown>;
       add(y.from); add(y.text); });
@@ -2971,136 +2736,11 @@ export function adminSearchText380(o: unknown, extra380: unknown[] = []): string
       add((r[k] as string).slice(0, 10)); add(dhakaDate380(r[k] as string)); }
   return parts.join("\n");
 }
-// i402r57 lakh/hajar search phrases: parseViews338 accepts
-// "১.৫ লাখ" / "15 lakh" / "5 hajar" for views entry, but admin
-// search tokenised them ("15"+"lakh") and matched nothing on a
-// countedViews row (only "1.5m"/"5k" worked, via countForms380).
-// A number+unit phrase (same unit words as parseViews338) now
-// means that exact view count: it matches a count field
-// (countedViews/expectedViews338/creatorsNeeded/selected/
-// applied/stars, or a whole-string expectedViews/followers that
-// parses to it) or the literal phrase in visible text (same
-// multiplier, word synonyms only, digit/letter boundaries so
-// "115 lakh"/"lakhan" never hit). It never matches an amount:
-// $150,000/$1.5M rows and cross-field token mixes ("$15" + name
-// "Lakhan") that the old token-AND allowed no longer match
-// "15 lakh". No valid phrase ("lakh" alone, "1.5" alone,
-// "15 lakhan", "$15 lakh" money, bad grouping, non-integer
-// result) = old behaviour untouched. The unit table is copied
-// locally because parseViews338 sits outside this pure block
-// (selftest extracts i380 standalone).
-const VIEW_UNITS402r57: [number, string[]][] = [
-  [1e3, ["hajar", "hajars", "thousand", "thousands", "হাজার"]],
-  [1e5, ["lakh", "lakhs", "lac", "lacs", "লাখ"]],
-  [1e6, ["million", "millions", "মিলিয়ন"]],
-  [1e7, ["crore", "crores", "কোটি"]], // i402r57 decomposed NFKD form (norm380)
-  [1e9, ["billion", "billions", "বিলিয়ন"]],
-];
-const VIEW_MULT402r57: Record<string, number> = {
-  k: 1e3, hajar: 1e3, hajars: 1e3, thousand: 1e3, thousands: 1e3,
-  "হাজার": 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5,
-  "লাখ": 1e5, m: 1e6, million: 1e6, millions: 1e6, "মিলিয়ন": 1e6,
-  cr: 1e7, crore: 1e7, crores: 1e7, "কোটি": 1e7,
-  "কোটি": 1e7, // i402r57 norm380 NFKD decomposes the ো above
-  b: 1e9,
-  billion: 1e9, billions: 1e9, "বিলিয়ন": 1e9,
-};
-const VIEW_UNIT_RE402r57 =
-  "(কোটি|কোটি|crores?|লাখ|lakhs?|lacs?|মিলিয়ন|millions?|হাজার|hajars?|thousands?|বিলিয়ন|billions?|cr|k|m|b)";
-// parseViews338 value rules for one "num unit" phrase, or null.
-const viewPhraseValue402r57 = (num: string, mult: number):
-    number | null => {
-  let s = num.replace(/।/g, "."); // Bangla danda as decimal point
-  if ((s.match(/\./g) || []).length > 1) return null;
-  if (s.includes(",")) { // grouping must be well-formed, either style
-    const [intPart, ...frac] = s.split(".");
-    if (frac.length > 1 ||
-        (frac[0] !== undefined && !/^\d+$/.test(frac[0]))) return null;
-    if (!/^\d{1,3}(,\d{2,3})+$/.test(intPart)) return null;
-    s = intPart.replace(/,/g, "") + (frac[0] ? "." + frac[0] : "");
-  }
-  if (!/^\d+(\.\d+)?$/.test(s)) return null;
-  const n = Number(s) * mult;
-  if (!Number.isFinite(n) || n < 0 || n > 1e12) return null;
-  const r = Math.round(n);
-  return Math.abs(n - r) < 1e-6 ? r : null;
-};
-type ViewPhrase402r57 = { value: number; literals: string[] };
-const viewPhrases402r57 = (raw: string):
-    { phrases: ViewPhrase402r57[]; rest: string } | null => {
-  const re = new RegExp(
-    `(\\d[\\d,]*(?:[.।]\\d+)?)[\\s-]*${VIEW_UNIT_RE402r57}`, "g");
-  const phrases: ViewPhrase402r57[] = [];
-  let rest = "", last = 0, m: RegExpExecArray | null;
-  while ((m = re.exec(raw))) {
-    const before = m.index ? raw[m.index - 1] : "";
-    const after = raw[m.index + m[0].length] || "";
-    // "$15 lakh" is money, "-5 lakh"/"2026-12 lakh" not a phrase,
-    // and the unit must end the word ("15 lakhan", "5 kings").
-    if ((before && !/[\s("']/.test(before)) ||
-        (after && /[a-z0-9\u0980-\u09ff]/.test(after))) continue;
-    const mult = VIEW_MULT402r57[m[2]];
-    const value = viewPhraseValue402r57(m[1], mult);
-    if (value === null) continue; // invalid phrase = old behaviour
-    const syns = VIEW_UNITS402r57.find(([x]) => x === mult)?.[1] || [];
-    const canon = String(Math.round((value / mult) * 1e6) / 1e6);
-    const literals = [...new Set([m[1].replace(/।/g, "."), canon])]
-      .flatMap((n) => syns.flatMap((u) => [`${n} ${u}`, `${n}${u}`]));
-    phrases.push({ value, literals });
-    rest += raw.slice(last, m.index) + " ";
-    last = m.index + m[0].length;
-  }
-  if (!phrases.length) return null;
-  rest = (rest + raw.slice(last)).replace(/\s+/g, " ").trim()
-    .split(" ").filter((t) => t && !/^(views?|ভিউ)$/.test(t)).join(" ");
-  return { phrases, rest };
-};
-const countValues402r57 = (o: unknown): number[] => {
-  if (!o || typeof o !== "object") return [];
-  const r = o as Record<string, unknown>;
-  const out: number[] = [];
-  for (const k of ["countedViews", "expectedViews338", "creatorsNeeded",
-      "selected", "applied", "stars"])
-    if (typeof r[k] === "number" && Number.isFinite(r[k] as number))
-      out.push(r[k] as number);
-  for (const k of ["expectedViews", "followers"]) {
-    const v = r[k];
-    if (typeof v === "number" && Number.isFinite(v)) out.push(v);
-    else if (typeof v === "string") {
-      const s = norm380(v).trim()
-        .replace(/\s*(views?|ভিউ)\s*$/, "").trim();
-      const m = new RegExp(
-        `^(\\d[\\d,]*(?:[.।]\\d+)?)[\\s-]*${VIEW_UNIT_RE402r57}?$`)
-        .exec(s);
-      if (m) {
-        const value = viewPhraseValue402r57(m[1],
-          m[2] ? VIEW_MULT402r57[m[2]] : 1);
-        if (value !== null) out.push(value);
-      }
-    }
-  }
-  return out;
-};
-const literalHit402r57 = (hay: string, lit: string): boolean =>
-  new RegExp(`(^|[^a-z0-9\\u0980-\\u09ff.])` +
-    lit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
-    `([^a-z0-9\\u0980-\\u09ff]|$)`).test(hay);
 export function adminSearchMatch380(o: unknown, q: string,
     extra380: unknown[] = []): boolean {
   const raw = norm380(q).trim();
   if (!raw) return true;
   const hay = adminSearchText380(o, extra380);
-  // i402r57 number+unit phrase = exact view count (see above);
-  // the rest of the query still matches the old way.
-  const vp402r57 = viewPhrases402r57(raw);
-  if (vp402r57) {
-    if (vp402r57.rest &&
-        !adminSearchMatch380(o, vp402r57.rest, extra380)) return false;
-    const counts402r57 = countValues402r57(o);
-    return vp402r57.phrases.every((p) =>
-      counts402r57.includes(p.value) ||
-      p.literals.some((lit) => literalHit402r57(hay, lit)));
-  }
   // i381 single-char guard: "5" / "a" / "$" as a substring matches
   // nearly every row (ids, dates, amounts) — useless and misleading.
   // A lone character matches only an EXACT visible token/part: an
@@ -4032,116 +3672,25 @@ export async function fetchPromoter360_341(uid: string,
     moneyCap387: cap387,
   };
 }
-// i402r41-pure-start (ownership CAS plan; selftest extracts this block)
-// i402r41 ownership verify/revoke/code was a blind setDoc merge with
-// no read at all: a stale tab could re-verify after a revoke, verify
-// a code that had already been rotated away (never seen on the
-// channel), un-verify a fresh verification by re-issuing a code, or
-// revoke a fresh re-verification — and set-merge recreated a deleted
-// promoterAdmin341 doc as an ownership-only zombie. Compare-and-set
-// against the exact ownership state the owner saw (exists + verified
-// + code + channel + at), like suspendPlan402r39. The only create
-// allowed is first code issue when the owner saw no admin doc AND it
-// is still missing; verify/revoke on a missing doc never recreates.
-export type OwnershipSeen402r41 = { exists: boolean; verified: boolean;
-  code: string; channel: string; at: string };
-export function ownershipPlan402r41(currentExists: boolean,
-    current: { verified?: unknown; code?: unknown;
-      channel?: unknown; at?: unknown } | null,
-    expected: OwnershipSeen402r41, creating: boolean):
-    "apply" | "create" | "conflict" | "missing" {
-  if (!currentExists)
-    return expected.exists ? "missing"
-      : creating ? "create" : "missing";
-  if (!expected.exists) return "conflict"; // appeared since owner saw none
-  const same402r41 = (current?.verified === true) === expected.verified
-    && String(current?.code || "") === expected.code
-    && String(current?.channel || "") === expected.channel
-    && String(current?.at || "") === expected.at;
-  return same402r41 ? "apply" : "conflict";
-}
-// i402r41-pure-end
-export async function setPromoterAdmin341(uid: string,
-    patch: Record<string, unknown>, expected402r41: OwnershipSeen402r41) {
-  // i402r41 ownership-only: every caller is an ownership action;
-  // any other field (hold/strikes/…) has its own CAS path and must
-  // never ride this write blind. Value shapes mirror firestore.rules.
-  const keys402r41 = Object.keys(patch);
-  const allowed402r41 = ["ownershipCode341", "ownershipVerified341",
-    "ownershipChannel402", "ownershipAt402"];
-  if (!keys402r41.length
-      || keys402r41.some((k) => !allowed402r41.includes(k))
-      || (patch.ownershipVerified341 !== undefined
-        && typeof patch.ownershipVerified341 !== "boolean")
-      || (patch.ownershipCode341 !== undefined
-        && (typeof patch.ownershipCode341 !== "string"
-          || patch.ownershipCode341.length > 20))
-      || (patch.ownershipChannel402 !== undefined
-        && (typeof patch.ownershipChannel402 !== "string"
-          || patch.ownershipChannel402.length > 600))
-      || (patch.ownershipAt402 !== undefined
-        && (typeof patch.ownershipAt402 !== "string"
-          || patch.ownershipAt402.length > 40)))
-    throw new Error("ownership-patch-invalid402r41");
-  // i402r41 first code issue is the only legitimate create.
-  const creating402r41 = typeof patch.ownershipCode341 === "string"
-    && patch.ownershipCode341.length > 0
-    && patch.ownershipVerified341 === false;
+export async function setPromoterAdmin341(uid: string, patch: Record<string, unknown>) {
+  // i380 self-guard: payout hold ON against the owner is blocked in
+  // the store too (UI hides it; a stale/other tab must not slip it).
+  // Hold OFF stays allowed — recovery is never blocked.
+  if (patch.payoutHold343 === true) {
+    const { auth } = await import("@/lib/firebase");
+    if (isSelfTarget380(uid, "", auth.currentUser?.uid, ""))
+      throw new Error("cannot-hold-self380");
+  }
   const { db } = await import("@/lib/firebase");
-  const { doc, runTransaction, serverTimestamp } =
-    await import("firebase/firestore");
-  await timeout(runTransaction(db, async (tx) => {
-    const ref402r41 = doc(db, "promoterAdmin341", uid);
-    // i402r42 the promoter account itself must still exist: a stale
-    // tab could otherwise first-code-create (or keep updating) an
-    // ownership record for a deleted promoter.
-    const [snap402r41, uSnap402r42] = await Promise.all([
-      tx.get(ref402r41), tx.get(doc(db, "users", uid))]);
-    if (!uSnap402r42.exists())
-      throw new Error("promoter-target-missing402r42");
-    const d402r41 = snap402r41.exists() ? snap402r41.data() : null;
-    const plan402r41 = ownershipPlan402r41(snap402r41.exists(),
-      d402r41 ? { verified: d402r41.ownershipVerified341,
-        code: d402r41.ownershipCode341,
-        channel: d402r41.ownershipChannel402,
-        at: d402r41.ownershipAt402 } : null,
-      expected402r41, creating402r41);
-    if (plan402r41 === "missing")
-      throw new Error("ownership-target-missing402r41");
-    if (plan402r41 === "conflict")
-      throw new Error("ownership-changed402r41");
-    if (plan402r41 === "create")
-      tx.set(ref402r41, { uid, ...patch,
-        updatedAt: serverTimestamp() }); // i402r41 first code only
-    else // i402r41 update only — a deleted doc is never recreated
-      tx.update(ref402r41, { ...patch, updatedAt: serverTimestamp() });
-  }), 8000);
+  const { doc, setDoc, serverTimestamp } = await import("firebase/firestore");
+  await timeout(setDoc(doc(db, "promoterAdmin341", uid),
+    { uid, ...patch, updatedAt: serverTimestamp() }, { merge: true }), 8000);
 }
-// i402r42-pure-start (promoterAdmin341 target/CAS plan; selftest
-// extracts this block)
-// i402r42 warn/hold read only promoterAdmin341 and tx.set-merged:
-// a stale tab acting on a DELETED promoter recreated the admin doc
-// as a strike/hold-only zombie, and warn/remove-strike had no CAS
-// against the strike count the owner saw in the confirm (a stale
-// remove could undo a fresh strike; a stale warn landed a different
-// count than the notification/audit claimed). The users doc is the
-// existence gate: missing users = missing, never recreated; missing
-// promoterAdmin341 for an EXISTING promoter is the legitimate
-// first create; current must equal the seen state or it conflicts.
-export function promoterAdminPlan402r42(userExists: boolean,
-    adminExists: boolean, current: number | boolean,
-    expected: number | boolean):
-    "create" | "apply" | "conflict" | "missing" {
-  if (!userExists) return "missing";
-  if (current !== expected) return "conflict";
-  return adminExists ? "apply" : "create";
-}
-// i402r42-pure-end
 // i379 warn/strike atomic: fresh-read increment in a transaction,
 // never a stale 360 snapshot overwrite (two tabs/devices lost a
 // strike + lastWarning while both notifications/audits recorded).
-export async function warnPromoter379(uid: string, reason: string,
-    expected402r42: number): Promise<number> {
+export async function warnPromoter379(uid: string, reason: string):
+  Promise<number> {
   // i380 self-guard: owner can never warn/strike themselves.
   const { auth } = await import("@/lib/firebase");
   if (isSelfTarget380(uid, "", auth.currentUser?.uid, ""))
@@ -4152,37 +3701,26 @@ export async function warnPromoter379(uid: string, reason: string,
   let strikes379 = 0;
   await timeout(runTransaction(db, async (tx) => {
     const ref379 = doc(db, "promoterAdmin341", uid);
-    const [snap379, uSnap402r42] = await Promise.all([
-      tx.get(ref379), tx.get(doc(db, "users", uid))]); // i402r42
+    const snap379 = await tx.get(ref379);
     const cur379 = snap379.exists()
       && Number.isInteger(snap379.data().strikes341)
       ? Number(snap379.data().strikes341) : 0;
-    const gate402r42 = promoterAdminPlan402r42(uSnap402r42.exists(),
-      snap379.exists(), cur379, expected402r42);
-    if (gate402r42 === "missing")
-      throw new Error("promoter-target-missing402r42");
-    if (gate402r42 === "conflict")
-      throw new Error("strike-changed402r42");
     const plan391 = strikeChange391(cur379, 1); // i391 rules cap 99
     if (!plan391.ok) throw new Error(plan391.error);
     strikes379 = plan391.next;
-    const patch402r42 = { uid, strikes341: strikes379,
+    tx.set(ref379, { uid, strikes341: strikes379,
       lastWarning341: cutSafe384(reason, 500),
       lastStrikeChange391: cutSafe384(
         `+1 strike (${cur379}→${strikes379}): ${reason}`, 500),
-      updatedAt: serverTimestamp() };
-    // i402r42 create only for an existing promoter with no admin
-    // doc yet; an existing doc is updated, never set-merge revived.
-    if (gate402r42 === "create") tx.set(ref379, patch402r42);
-    else tx.update(ref379, patch402r42);
+      updatedAt: serverTimestamp() }, { merge: true });
   }), 8000);
   return strikes379;
 }
 // i391 strike mistake-correction: a warn was permanent — no path
 // ever removed a strike, even a mis-tap on the wrong promoter.
 // Atomic decrement, reason recorded, never below zero.
-export async function removeStrike391(uid: string, reason: string,
-    expected402r42: number): Promise<number> {
+export async function removeStrike391(uid: string, reason: string):
+    Promise<number> {
   const { auth } = await import("@/lib/firebase");
   if (isSelfTarget380(uid, "", auth.currentUser?.uid, ""))
     throw new Error("cannot-warn-self380");
@@ -4192,28 +3730,17 @@ export async function removeStrike391(uid: string, reason: string,
   let next391 = 0;
   await timeout(runTransaction(db, async (tx) => {
     const ref = doc(db, "promoterAdmin341", uid);
-    const [snap, uSnap402r42] = await Promise.all([
-      tx.get(ref), tx.get(doc(db, "users", uid))]); // i402r42
+    const snap = await tx.get(ref);
     const cur = snap.exists()
       && Number.isInteger(snap.data().strikes341)
       ? Number(snap.data().strikes341) : 0;
-    // i402r42 a missing admin doc could never create here (cur 0
-    // fails strike-none391), but an orphan doc of a deleted
-    // promoter could still be decremented, and a stale tab could
-    // remove a strike another tab had just added. Gate + CAS.
-    const gate402r42 = promoterAdminPlan402r42(uSnap402r42.exists(),
-      snap.exists(), cur, expected402r42);
-    if (gate402r42 === "missing")
-      throw new Error("promoter-target-missing402r42");
-    if (gate402r42 === "conflict" || gate402r42 === "create")
-      throw new Error("strike-changed402r42"); // create: doc vanished
     const plan = strikeChange391(cur, -1);
     if (!plan.ok) throw new Error(plan.error);
     next391 = plan.next;
-    tx.update(ref, { uid, strikes341: next391,
+    tx.set(ref, { uid, strikes341: next391,
       lastStrikeChange391: cutSafe384(
         `-1 strike (${cur}→${next391}): ${reason}`, 500),
-      updatedAt: serverTimestamp() }); // i402r42 update only
+      updatedAt: serverTimestamp() }, { merge: true });
   }), 8000);
   return next391;
 }
@@ -4231,25 +3758,15 @@ export async function setPayoutHold391(uid: string, on: boolean,
   let result: "applied" | "noop" = "applied";
   await timeout(runTransaction(db, async (tx) => {
     const ref = doc(db, "promoterAdmin341", uid);
-    const [snap, uSnap402r42] = await Promise.all([
-      tx.get(ref), tx.get(doc(db, "users", uid))]); // i402r42
+    const snap = await tx.get(ref);
     const cur = snap.exists() && snap.data().payoutHold343 === true;
-    // i402r42 hold CAS existed, but hold ON for a deleted promoter
-    // still set-merge created a hold-only zombie admin doc.
-    const gate402r42 = promoterAdminPlan402r42(uSnap402r42.exists(),
-      snap.exists(), cur, expected);
-    if (gate402r42 === "missing")
-      throw new Error("promoter-target-missing402r42");
-    if (gate402r42 === "conflict") throw new Error("hold-changed391");
     const plan = holdPlan391(cur, on, expected);
     if (plan === "conflict") throw new Error("hold-changed391");
-    if (plan === "noop") { result = "noop"; return; } // OFF never creates
-    const patch402r42 = { uid, payoutHold343: on,
+    if (plan === "noop") { result = "noop"; return; }
+    tx.set(ref, { uid, payoutHold343: on,
       holdReason391: on ? cutSafe384(reason, 500) : "",
       holdAt391: on ? new Date().toISOString() : "",
-      updatedAt: serverTimestamp() };
-    if (gate402r42 === "create") tx.set(ref, patch402r42);
-    else tx.update(ref, patch402r42); // i402r42 update only
+      updatedAt: serverTimestamp() }, { merge: true });
   }), 8000);
   return result;
 }
@@ -5238,61 +4755,18 @@ export async function setRecount341(orderId: string, status: string, note: strin
         // guard only countedViews/amountCents, no rules change.
         patch386.viewLedger308 = [...(Array.isArray(d386.viewLedger308)
           ? d386.viewLedger308 : []),
-          { date: viewLedgerDate402r59(), // i402r59 Dhaka day, not UTC
+          { date: new Date().toISOString().slice(0, 10),
             views: effViews402r19, note: "" }].slice(-50);
-      }
-      // i402r36 recount keeps per-link truth: corrected total is
-      // redistributed proportionally (remainder to the largest
-      // link) so sum(per-link) == countedViews always; before, the
-      // per-link sum silently disagreed and the next approve was
-      // blocked by views-decreased or re-paid stale views.
-      const recountLinks402r36 = proofLinksOf402(d386);
-      if (effViews402r19 !== prevViews402r19
-          && recountLinks402r36.length) {
-        const oldSum402r36 = recountLinks402r36
-          .reduce((a, l) => a + l.countedViews, 0);
-        const scaled402r36 = recountLinks402r36.map((l, i) => ({
-          ...l, countedViews: oldSum402r36 > 0
-            ? Math.floor(l.countedViews * effViews402r19 / oldSum402r36)
-            : (i === 0 ? effViews402r19 : 0) }));
-        const drift402r36 = effViews402r19
-          - scaled402r36.reduce((a, l) => a + l.countedViews, 0);
-        if (drift402r36 && scaled402r36.length) {
-          const big402r36 = scaled402r36.reduce((bi, l, i) =>
-            l.countedViews > scaled402r36[bi].countedViews ? i : bi, 0);
-          scaled402r36[big402r36] = { ...scaled402r36[big402r36],
-            countedViews: Math.max(0,
-              scaled402r36[big402r36].countedViews + drift402r36) };
-        }
-        patch386.proofLinks = scaled402r36;
-        recountLinks402r36.forEach((l, i) => {
-          l.countedViews = scaled402r36[i].countedViews; });
       }
       // i387 registry amountCents must move with the recount in the
       // SAME tx (reads before writes): a stale registry amount is
       // what the next duplicate-proof block quotes to the owner.
-      // i402r36 every link's registry entry moves, not only primary.
+      const fp387 = proofFingerprintOf378(d386);
+      const can387 = proofCanonicalOf377(d386);
       let regAction387 = "none";
-      const regTargets402r36 = recountLinks402r36.length
-        ? recountLinks402r36.map((l) => ({
-            canonical: canonicalProofUrl338(l.url),
-            fingerprint: proofFingerprint378(l.url),
-            views: l.countedViews }))
-        : [{ canonical: proofCanonicalOf377(d386),
-            fingerprint: proofFingerprintOf378(d386),
-            views: effViews402r19 }];
-      const regActions402r36: string[] = [];
-      // i402r36 ALL registry reads before ANY write (Firestore tx)
-      const regSnaps402r36 = await Promise.all(regTargets402r36.map(
-        (t402r36) => t402r36.fingerprint
-          ? readProofRegistry377(tx as never, db, doc as never,
-              t402r36.canonical, t402r36.fingerprint)
-          : Promise.resolve(null)));
-      for (const [ti402r36, target402r36] of regTargets402r36.entries()) {
-        const fp387 = target402r36.fingerprint;
-        const can387 = target402r36.canonical;
-        if (!fp387) { regActions402r36.push("none"); continue; }
-        const snaps387 = regSnaps402r36[ti402r36]!;
+      if (fp387) {
+        const snaps387 = await readProofRegistry377(
+          tx as never, db, doc as never, can387, fp387);
         const pr2_387 = snaps387.snap?.exists() ? snaps387.snap.data() : null;
         const leg387 = snaps387.legacySnap?.exists()
           ? snaps387.legacySnap.data() : null;
@@ -5304,9 +4778,9 @@ export async function setRecount341(orderId: string, status: string, note: strin
               .map((x) => String((x as Record<string, unknown>).orderId || "")) }
             : null,
           legacy: leg387 ? { orderId: String(leg387.orderId || "") } : null });
-        let action402r36: string = decision387;
+        regAction387 = decision387;
         const newCents387 = Number(newAmountCents386);
-        const views387 = target402r36.views; // i402r36 per-link views
+        const views387 = effViews402r19; // i402r19 registry follows corrected views
         if (decision387 === "update-pr2")
           tx.update(doc(db, "proofRegistry377", proofRegistryId378(fp387)),
             { amountCents: newCents387, views377: views387,
@@ -5337,22 +4811,19 @@ export async function setRecount341(orderId: string, status: string, note: strin
                   amountCents: newCents387, reason: "recount387",
                   at: new Date().toISOString() }],
                 updatedAt: serverTimestamp() });
-          else action402r36 = "append-override-full387";
+          else regAction387 = "append-override-full387";
         }
         // foreign-claim / none: another order's claim is never
         // rewritten; recorded in history for the owner to see.
-        regActions402r36.push(action402r36);
       }
-      regAction387 = regActions402r36.join("+") || "none";
       entry385.registry387 = regAction387;
       // i402r13 registry presence: upward without THIS order's
       // registry claim (none/foreign) needs the typed override.
       // Throwing here aborts the whole tx — no registry/order
       // write above commits.
       if (upward402r13 && override402r13.length < 3
-          && !regAction387.split("+").some((a402r36) =>
-            ["update-pr2", "migrate-legacy", "update-legacy",
-              "append-override"].includes(a402r36))) // i402r36 joined
+          && !["update-pr2", "migrate-legacy", "update-legacy",
+            "append-override"].includes(regAction387))
         throw new Error("recount-upward-override-required402r13");
     }
     tx.update(ref385, { ...patch386,
@@ -5661,61 +5132,6 @@ export function fundingRefRequired402r28(method: string,
     && /binance|bkash|nagad/i.test(String(method || ""))
     && fundingRefNorm402r28(reference).length < 4;
 }
-// i402r37 R23 funding reference registry: the r28 cross-campaign
-// scan runs BEFORE the tx (web tx cannot query), so two tabs saving
-// the same TxID into two campaigns in the same second both passed
-// the scan and double-recorded one receipt (disjoint campaign docs,
-// no tx contention). fundingRefRegistry402r37/{fr-sha256(refNorm)}
-// is read+written in the SAME tx as the funding save: concurrent
-// claims on one doc contend, the loser retries, sees the winner's
-// claim and blocks. Key is the normalized reference ALONE, exactly
-// mirroring r28 scan identity (method is a stored label only) -- a
-// method-scoped key would reopen the race across method spellings
-// ("Binance" vs "binance usdt") that the scan blocks. Claim mirrors
-// net-positive semantics: netCents402r37 is the holder campaign's
-// instalment net for the reference; correction/clear carrying the
-// same reference drives it <= 0 and frees the TxID (takeover by the
-// next campaign), never a delete (doc + rules deny delete, so a
-// freed claim can never vanish and reopen double-record). Legacy
-// funding with no claim stays blocked by the r28 scan (kept as the
-// net), and any later save touching that reference backfills its
-// claim in-tx -- so no seed button is needed: the scan covers every
-// pre-registry record, the registry closes only the same-second
-// race the scan cannot see. Corrections down are never trapped by
-// another campaign's claim (correcting an old duplicate is the fix).
-export const fundingRefRegistryId402r37 = (refNorm402r37: string): string =>
-  `fr-${sha256Hex378("funding-ref402r37|" + refNorm402r37)}`;
-export type FundingRefClaim402r37 = { campaignId: string;
-  netCents: number; refNorm: string } | null;
-export function fundingRefClaimPlan402r37(input402r37: {
-  campaignId: string; appendedCents: number; netAfterCents: number;
-  refNorm: string; claim: FundingRefClaim402r37 }):
-  { action402r37: "create" | "update" | "takeover" | "none"
-      | "block" | "collision"; netCents: number } {
-  const { campaignId, appendedCents, netAfterCents, refNorm, claim }
-    = input402r37;
-  if (refNorm.length < 4)
-    return { action402r37: "none", netCents: netAfterCents };
-  if (!claim)
-    return netAfterCents > 0
-      ? { action402r37: "create", netCents: netAfterCents }
-      : { action402r37: "none", netCents: netAfterCents };
-  if (claim.refNorm !== refNorm) // hash collision: fail closed on add
-    return appendedCents > 0
-      ? { action402r37: "collision", netCents: claim.netCents }
-      : { action402r37: "none", netCents: netAfterCents };
-  if (claim.campaignId === campaignId)
-    return claim.netCents === netAfterCents
-      ? { action402r37: "none", netCents: netAfterCents }
-      : { action402r37: "update", netCents: netAfterCents };
-  if (claim.netCents > 0) // held elsewhere: add blocks, correction frees own
-    return appendedCents > 0
-      ? { action402r37: "block", netCents: claim.netCents }
-      : { action402r37: "none", netCents: netAfterCents };
-  return netAfterCents > 0 // freed claim: legitimate move takes over
-    ? { action402r37: "takeover", netCents: netAfterCents }
-    : { action402r37: "none", netCents: netAfterCents };
-}
 // i377 append-only funding instalments: the record total is the SUM of
 // instalments377; top-level amountCents stays that sum so aggregates /
 // liability / funded truth are unchanged. The admin form still edits
@@ -5961,12 +5377,6 @@ export function planLegacyBackfill385(
       const gross = fill385(patch, d, "amountCents", "amount");
       const st = payoutStatus98(String(d.status || ""));
       const receipts = Array.isArray(d.receipts322) ? d.receipts322 : [];
-      // i402r55 Binance pays USD, no BDT sent (blank-FX receipt
-      // bdtPaisa = usdCents placeholder): its placeholder is not
-      // "BDT receipts recorded", and a Binance remainder is BDT
-      // not-applicable, never "BDT unknown" to hunt for. Same
-      // exclusion as the BDT tile / 360 / payout CSV.
-      const binance402r55 = String(d.method || "") === "Binance";
       let receiptUsd = 0, receiptBdt = 0, receiptsOk = true;
       for (const r of receipts as Record<string, unknown>[]) {
         if (!r || typeof r !== "object"
@@ -5974,8 +5384,7 @@ export function planLegacyBackfill385(
             || !Number.isInteger(r.bdtPaisa) || Number(r.bdtPaisa) < 0)
           { receiptsOk = false; break; }
         receiptUsd += Number(r.usdCents);
-        if (!binance402r55 && String(r.method || "") !== "Binance")
-          receiptBdt += Number(r.bdtPaisa);
+        receiptBdt += Number(r.bdtPaisa);
       }
       if (receiptsOk && !(gross !== null && receiptUsd > gross))
         rep.bdtKnownPaisa385 += receiptBdt; // i385 corrupt receipts excluded
@@ -5988,14 +5397,13 @@ export function planLegacyBackfill385(
           // Receipts prove the sent part; a paid status proves the
           // full gross, with the unreceipted remainder's BDT unknown.
           patch.paidCents322 = st === "paid" ? gross : receiptUsd;
-          if (st === "paid" && receiptUsd < gross && !binance402r55) {
+          if (st === "paid" && receiptUsd < gross) {
             rep.bdtUnknown385.n++;
             rep.bdtUnknown385.usdCents += gross - receiptUsd;
           }
         } else if (gross !== null && gross > 0 && st === "paid") {
           patch.paidCents322 = gross; // pre-receipt era: BDT unknown
-          if (!binance402r55) { // i402r55 Binance BDT is N/A, not unknown
-            rep.bdtUnknown385.n++; rep.bdtUnknown385.usdCents += gross; }
+          rep.bdtUnknown385.n++; rep.bdtUnknown385.usdCents += gross;
         } else if (gross !== null && gross > 0 && st === "unknown") {
           // Writing 0 here would erase the legacy paid interpretation
           // if the status is later corrected — report, never write.
@@ -6574,9 +5982,6 @@ export async function fetchAdminTriage339(): Promise<AdminTriage339> {
       const campDocs402r24 = await fetchDocsByIds329("campaigns",
         campIds402r24, 8);
       for (const row of appRows402r24) {
-        // i402r34 default first: enrichment missing/invalid must
-        // read "cap unknown", never a silent blank that sinks.
-        row.moneyNote402r34 = "cap unknown";
         const camp402r24 = campDocs402r24.get(String(
           appDocs402r24.get(row.id)?.campaignId || ""));
         if (!camp402r24) continue;
@@ -6584,17 +5989,12 @@ export async function fetchAdminTriage339(): Promise<AdminTriage339> {
         const budget402r24 = Number.isInteger(camp402r24.budgetCents)
           ? Number(camp402r24.budgetCents)
           : Math.round((Number(camp402r24.budget) || 0) * 100);
-        if (slots402r24 > 0 && budget402r24 > 0) {
+        if (slots402r24 > 0 && budget402r24 > 0)
           row.moneyCents = Math.floor(budget402r24 / slots402r24);
-          row.moneyNote402r34 = "cap";
-        }
         if (camp402r24.deadlineDate)
           row.detail += ` · deadline ${String(camp402r24.deadlineDate).slice(0, 10)}`;
       }
-    } catch { // i402r34 enrichment failed: say cap unknown, row stays
-      for (const row of appRows402r24)
-        if (row.moneyCents === null) row.moneyNote402r34 = "cap unknown";
-    }
+    } catch { /* money stays unknown; row still shows */ }
   }
   return { rows, failed, approximate };
 }
@@ -6633,10 +6033,10 @@ export async function saveCampaignFunding334(adminUid: string, campaignId: strin
   // cannot query): new money under a TxID that already nets positive
   // on ANOTHER campaign is the same receipt counted twice — block
   // with both amounts named. Scan failure/truncation fails closed:
-  // unverified brand money is never recorded. i402r37: the scan
-  // stays as the legacy net (pre-registry records have no claim);
-  // the same-second two-tab race it cannot see is closed by the
-  // fundingRefRegistry402r37 claim read+written inside the tx.
+  // unverified brand money is never recorded. (Two tabs racing the
+  // same TxID into two campaigns in the same second remains a
+  // residual — a registry doc would need rules + backfill; the
+  // paste-error this catches is the real-world path.)
   const deltaHint402r28 = opts402r9 ? opts402r9.addCents402r9
     : rec.amountCents;
   if (fundingRefRequired402r28(rec.method, rec.reference,
@@ -6739,53 +6139,6 @@ export async function saveCampaignFunding334(adminUid: string, campaignId: strin
             receivedDate: todayDhaka314(), method: "cleared", reference: "" }]
         : [];
       const last377 = instalments378[instalments378.length - 1];
-      // i402r37 R23 claim sync (read before ANY tx write): the
-      // appended instalment is the only net change, so syncing its
-      // reference claim here mirrors scan semantics exactly. A
-      // concurrent claim on the same doc contends and retries this
-      // tx, which then sees the winner and blocks -- one receipt
-      // can never land on two campaigns. Registry failure fails
-      // the whole save closed (permission -> rules-pending below).
-      const refNorm402r37 = plan377.appended
-        ? fundingRefNorm402r28(plan377.appended.reference) : "";
-      if (plan377.appended && refNorm402r37.length >= 4) {
-        const claimRef402r37 = doc(db, "fundingRefRegistry402r37",
-          fundingRefRegistryId402r37(refNorm402r37));
-        const claimSnap402r37 = await tx.get(claimRef402r37);
-        const claimData402r37 = claimSnap402r37.exists()
-          ? claimSnap402r37.data() : null;
-        const plan402r37 = fundingRefClaimPlan402r37({
-          campaignId, appendedCents: plan377.appended.amountCents,
-          netAfterCents: fundingRefNet402r28(instalments378,
-            refNorm402r37),
-          refNorm: refNorm402r37,
-          claim: claimData402r37 ? {
-            campaignId: String(claimData402r37.campaignId || ""),
-            netCents: Number.isInteger(claimData402r37.netCents402r37)
-              ? Number(claimData402r37.netCents402r37) : 0,
-            refNorm: String(claimData402r37.refNorm402r37 || "") }
-            : null });
-        if (plan402r37.action402r37 === "block")
-          throw new Error(`funding-ref-duplicate402r28|`
-            + `${String(claimData402r37?.campaignId || "?")}`
-            + `|${plan402r37.netCents}|${plan377.appended.amountCents}`);
-        if (plan402r37.action402r37 === "collision")
-          throw new Error("funding-ref-registry-collision402r37");
-        if (plan402r37.action402r37 === "create")
-          tx.set(claimRef402r37, { refNorm402r37,
-            method402r37: plan377.appended.method.slice(0, 60),
-            campaignId: campaignId.slice(0, 200),
-            netCents402r37: plan402r37.netCents,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp() });
-        else if (plan402r37.action402r37 === "update"
-            || plan402r37.action402r37 === "takeover")
-          tx.update(claimRef402r37, {
-            method402r37: plan377.appended.method.slice(0, 60),
-            campaignId: campaignId.slice(0, 200),
-            netCents402r37: plan402r37.netCents,
-            updatedAt: serverTimestamp() }); // i402r37 never delete: net<=0 frees, doc stays
-      }
       const truth = fundedTruth334({ budgetCents, fundedFlag: camp.funded,
         record: plan377.totalCents > 0
           ? { ...rec, amountCents: plan377.totalCents } : null, recordKnown: true });
@@ -7359,9 +6712,8 @@ export async function recordPayoutPayment322(id: string, input: ReceiptInput322,
         // second send while another session held the claim).
         claimSession402: String(claimSnap402.data().session402 || opts324?.claimSession402 || "").slice(0, 80), // i402r25 stamp held generation (rules mirror)
         updatedAt: serverTimestamp() });
-      if (!Number.isInteger(u324.payoutReservedCents234)
-          && uSnap324.exists()) // i324 legacy counter seeded exact; i402r43 never mint a counter-only zombie users doc for a deleted promoter (payment itself unchanged)
-        tx.update(doc(db, "users", owner), { payoutReservedCents234: integrity324.heldCents });
+      if (!Number.isInteger(u324.payoutReservedCents234)) // i324 legacy counter seeded exact
+        tx.set(doc(db, "users", owner), { payoutReservedCents234: integrity324.heldCents }, { merge: true });
       // i402r15 every recorded payment audits IN this tx (was:
       // page logAudit after commit — a dead tab lost the audit
       // for real money). Deterministic id = retry-safe.
@@ -7464,8 +6816,6 @@ export async function updatePayoutStatus98(id: string, status: string, opts402?:
       query(collection(db, "payoutRequests"), where("ownerUid", "==", d.ownerUid), limit(1000))) : null;
     const oSnap371 = release250 ? await txGet371( // i371 ledger gross recomputed, full shape
       query(collection(db, "orders"), where("creatorUid", "==", d.ownerUid), limit(1000))) : null;
-    // i402r43 counter mirror is update-only (see write below)
-    const uSnap402r43 = uRef ? await tx.get(uRef) : null;
     // i374 truncated set must never rewrite counter/ledger (heal would corrupt)
     if ((pSnap324 && pSnap324.size >= 1000) || (oSnap371 && oSnap371.size >= 1000))
       throw new Error("payout-integrity-unverifiable324");
@@ -7481,8 +6831,7 @@ export async function updatePayoutStatus98(id: string, status: string, opts402?:
     if (uRef && release250 && pSnap324) {
       const heldAfter324 = pSnap324.docs.reduce((sum, x) => sum + payoutHeldCents322(
         (x.id === id ? { ...x.data(), status } : x.data()) as never), 0);
-      if (uSnap402r43?.exists()) // i402r43 deleted promoter: no counter-only zombie users doc; release/ledger still exact
-        tx.update(uRef, { payoutReservedCents234: heldAfter324 });
+      tx.set(uRef, { payoutReservedCents234: heldAfter324 }, { merge: true });
       const integ371 = payoutIntegrity324({ orders: (oSnap371?.docs || []).map((x) => x.data()),
         payouts: pSnap324.docs.map((x) => x.id === id ? { ...x.data(), status } : x.data()) });
       tx.set(doc(db, "payoutLedger353", String(d.ownerUid)),
@@ -7573,40 +6922,6 @@ export async function fetchAnnouncementAudience392():
     cnt392("users"),
     cnt392("creators", [fs.where("verified", "==", true)])]);
   return { users, verified };
-}
-// i402r34 exact waiting applications for ONE campaign (Close/Pause
-// confirm): server count over campaignId + the canonical waiting
-// spellings (same set as appStatus387 / counts / triage), chunked
-// under the 30-value `in` cap. Any chunk failing = null = unknown,
-// never a partial sum and never a false 0. Uses the existing
-// applications campaignId+status composite index; no new index.
-// Read-only: no auto-reject, no notify (owner decision pending).
-export async function fetchCampaignWaitingCount402r34(
-    campaignId: string): Promise<number | null> {
-  if (!campaignId) return null;
-  try {
-    const { db } = await import("@/lib/firebase");
-    const fs = await import("firebase/firestore");
-    const variants402r34 = expandedStatusVariants402r9(
-      ["applied", "pending", "shortlisted", "waiting", "new"]);
-    const chunks402r34: string[][] = [];
-    for (let i = 0; i < variants402r34.length; i += 30)
-      chunks402r34.push(variants402r34.slice(i, i + 30));
-    const counts402r34 = await Promise.all(chunks402r34.map(
-      async (chunk402r34): Promise<number | null> => {
-        try {
-          const snap402r34 = await timeout(fs.getCountFromServer(
-            fs.query(fs.collection(db, "applications"),
-              fs.where("campaignId", "==", campaignId),
-              fs.where("status", "in", chunk402r34)) as never));
-          const n402r34 = snap402r34.data().count;
-          return Number.isInteger(n402r34) && n402r34 >= 0
-            ? n402r34 : null;
-        } catch { return null; }
-      }));
-    if (counts402r34.some((n) => n === null)) return null;
-    return counts402r34.reduce<number>((a, n) => a + (n as number), 0);
-  } catch { return null; }
 }
 export async function saveAnnouncement(on:boolean, text:string, opts342?: { expiresAt342?: string; target342?: string; expectedOn402r11?: boolean; expectedText402r11?: string; expectedExpires402r13?: string; expectedTarget402r13?: string }) {
   // i368 a past expiry can never be saved as ON (banner would be born
@@ -7740,12 +7055,7 @@ export async function adminCorrectProof324(orderId: string, link: string, reason
         throw new Error(`proof-correction-payout-open402r27|${prevViews402r27}|${prevAmount402r27}|${prevPaid402r27}`);
     }
     const curLink362 = String((d.proof as Record<string, unknown> | undefined)?.liveLink || d.proofLink || "");
-    // i402r36 same-post check covers EVERY submitted link, not only
-    // the primary: correcting onto video #2 was a silent no-op reset.
-    const newFp402r36 = proofFingerprint378(cleanLink324);
-    if (curLink362.trim() === cleanLink324
-        || (newFp402r36 && proofLinksOf402(d).some((l) =>
-          proofFingerprint378(l.url) === newFp402r36)))
+    if (curLink362.trim() === cleanLink324)
       throw new Error("proof-correction-same362"); // i362 no-op correction is an error, not a version
     // i377+i378 registry follows the correction: new link must not
     // belong to another order (block/override). The OLD proof's claim
@@ -7765,16 +7075,8 @@ export async function adminCorrectProof324(orderId: string, link: string, reason
       reason402r19: cutSafe384(reason.trim(), 500),
       prevViews402r27, prevAmountCents402r27: prevAmount402r27,
       prevPaidCents402r27: prevPaid402r27 }); // i402r19+i402r27 P9 reset evidence commits WITH the correction
-    // i402r36 correction replaces the WHOLE link set: the old
-    // proofLinks array survived, so card/approve/author/registry
-    // kept judging the OLD videos while proofLink showed the new
-    // post. New set = the one corrected link, views 0 (unparseable
-    // legacy link: empty list, proofLinksOf402 falls back to truth).
-    const correctedLinks402r36 = normalizeProofLinks402(
-      [{ url: cleanLink324 }]);
     const proofObj362 = (d.proof && typeof d.proof === "object")
-      ? { ...(d.proof as Record<string, unknown>), liveLink: cleanLink324,
-          links402: correctedLinks402r36 } : undefined;
+      ? { ...(d.proof as Record<string, unknown>), liveLink: cleanLink324 } : undefined;
     applyProofRegistry377(tx as never, db, doc as never, serverTimestamp,
       newReg377, { orderId, creatorUid: String(d.creatorUid || ""),
         campaignId: String(d.campaignId || ""), amountCents: 0, // i402r27 P9 new post starts unverified
@@ -7783,7 +7085,6 @@ export async function adminCorrectProof324(orderId: string, link: string, reason
         overrideReason: dupOverrideReason377,
         actorUid: me324?.uid || "admin" }); // i377 throws on other-order duplicate
     tx.update(doc(db, "orders", orderId), { proofLink: cleanLink324,
-      proofLinks: correctedLinks402r36, // i402r36 old videos never ride along
       ...(proofObj362 ? { proof: proofObj362 } : {}), // i362 liveLink corrected too (UI reads it first)
       // i402r27 P9 reset: old views/amount never ride onto the new
       // post; re-verify from proof review. paidCents311 stays as the
@@ -7839,11 +7140,11 @@ export type ReportDoc = { id: string; targetType: string; targetId: string; targ
 function mapReport(id: string, d: Record<string, unknown>): ReportDoc {
   const s = (k: string) => String(d[k] || "");
   return { id, targetType: s("targetType"), targetId: s("targetId"), targetName: s("targetName"),
-    reason: s("reason"), detail: s("detail"), evidenceLink: linkValueNorm402r52(d.evidenceLink) || "", contact: s("contact"), // i402r52 trim/blank-drop
+    reason: s("reason"), detail: s("detail"), evidenceLink: s("evidenceLink"), contact: s("contact"),
     blockRequested: d.blockRequested === true, urgency: s("urgency") || "normal",
     freezeRequested: d.freezeRequested === true,
     status: reportStatus390(d.status), // i390 canonical variants
-    reporterUid: searchTraceNorm402r48(d.reporterUid) || "", // i402r48 trim/blank-drop
+    reporterUid: s("reporterUid"),
     when: (d.createdAt as { toDate?: () => Date })?.toDate ? (d.createdAt as { toDate: () => Date }).toDate().toLocaleDateString("en-GB") : "",
     createdAt: isoOf311(d.createdAt) || undefined,
     updatedAt: isoOf311(d.updatedAt) || undefined }; // i402 recent-activity sort
@@ -8134,44 +7435,25 @@ export async function executeReportAction391(reportId: string,
       if (!uSnap.exists() && !cSnap.exists())
         throw new Error("report-target-unresolved391");
       if (action === "suspend") {
-        // i402r39 report suspend needs the real users doc: with only
-        // a creators doc left, tx.set merge resurrected a partial
-        // zombie users doc. Fail closed, status decision only.
-        if (!uSnap.exists())
-          throw new Error("report-target-unresolved391");
-        else if (uSnap.data().suspended === true)
+        if (uSnap.exists() && uSnap.data().suspended === true)
           already = true;
         else if (st === "action-taken")
           throw new Error("report-already-actioned398"); // i398
         else {
-          tx.update(uRef, { suspended: true, publicVisible: false,
-            suspendedUpdatedAt: fs.serverTimestamp() }); // i402r42
+          tx.set(uRef, { suspended: true, publicVisible: false,
+            suspendedUpdatedAt: fs.serverTimestamp() }, { merge: true });
           if (cSnap.exists()) tx.update(cRef, { publicVisible: false });
-          // i402r42 users doc verified above, so first-create of the
-          // admin doc is legitimate; existing doc updates only.
-          if (aSnap.exists()) tx.update(aRef,
-            { uid, suspendReason341: note,
-              updatedAt: fs.serverTimestamp() });
-          else tx.set(aRef, { uid, suspendReason341: note,
-            updatedAt: fs.serverTimestamp() });
+          tx.set(aRef, { uid, suspendReason341: note,
+            updatedAt: fs.serverTimestamp() }, { merge: true });
         }
       } else { // payout-hold freeze
-        // i402r42 same gate as report suspend: with only a creators
-        // doc left (users deleted) the set-merge created a hold-only
-        // zombie promoterAdmin341. Fail closed, status decision only.
-        if (!uSnap.exists())
-          throw new Error("report-target-unresolved391");
-        else if (aSnap.exists() && aSnap.data().payoutHold343 === true)
+        if (aSnap.exists() && aSnap.data().payoutHold343 === true)
           already = true;
         else if (st === "action-taken")
           throw new Error("report-already-actioned398"); // i398
-        else if (aSnap.exists()) tx.update(aRef,
-          { uid, payoutHold343: true, holdReason391: note,
-            holdAt391: new Date().toISOString(),
-            updatedAt: fs.serverTimestamp() });
         else tx.set(aRef, { uid, payoutHold343: true,
           holdReason391: note, holdAt391: new Date().toISOString(),
-          updatedAt: fs.serverTimestamp() }); // i402r42 legit first create
+          updatedAt: fs.serverTimestamp() }, { merge: true });
       }
     }
     tx.update(rRef, { status: "action-taken",
@@ -9097,14 +8379,7 @@ export async function fetchAdminOrders308(cursor329?: AdminCursor329 | null):
     // legacy order.adminNote already mapped above, never fails the queue.
     const notes319 = await fetchDocsByIds329("adminNotes", page.items.map((o) => o.id), 50);
     for (const o of page.items) {
-      const doc319 = notes319.get(o.id);
-      const n319 = String(doc319?.countedViewsNote319 || "");
-      // i402r44 seen-state for the note CAS: adminNotes truth kept
-      // separate from legacy order.adminNote ("" = no note doc seen);
-      // history rides along so prior notes stay visible in admin.
-      o.adminNote319 = n319;
-      o.adminNoteHistory402r44 =
-        adminNoteHistorySanitize402r44(doc319?.noteHistory402r44);
+      const n319 = String(notes319.get(o.id)?.countedViewsNote319 || "");
       if (n319) o.adminNote = n319;
     }
   } catch { /* i319 tolerant fallback: legacy adminNote stands */ }
@@ -9130,142 +8405,6 @@ export async function fetchAdminExpectedViews338(applicationIds: string[]):
   return out338;
 }
 // i311 adminUpdateOrder308 deleted: dead unguarded writer, setCountedViews308 is the only amount path
-// i402r44-pure-start (adminNotes note CAS/history plan; selftest
-// extracts this block)
-// i402r44 countedViewsNote319 was a blind tx.set merge: the note
-// doc was never read in the tx and no history field existed, so
-// every approve (attestation always composes a note) and every
-// views-only save with a typed note silently overwrote the prior
-// internal note — including rate/author/placement override audit
-// text. The expectedPrev CAS covered amount/views/status only, so
-// a stale tab with matching money state still wiped a newer note.
-// Fix: read adminNotes in the tx, CAS against the note the owner
-// saw (undefined = seen-state unknown, history append still
-// protects), append every note to a capped history, identical
-// retry is a no-op. Create only for an existing order (checked
-// in-tx) with no note doc yet; an existing doc is update-only, so
-// a deleted order can never zombie-create an orphan note.
-export type AdminNoteEntry402r44 = { note: string; at: string;
-  views: number; amountCents: number; approve: boolean };
-export function adminNotePlan402r44(orderExists: boolean,
-    noteExists: boolean, currentNote: string,
-    expectedNote: string | undefined, newNote: string):
-    "create" | "apply" | "noop" | "conflict" | "missing" {
-  if (!orderExists) return "missing";
-  if (noteExists && newNote && currentNote === newNote) return "noop";
-  if (expectedNote !== undefined && currentNote !== expectedNote)
-    return "conflict";
-  return noteExists ? "apply" : "create";
-}
-export function adminNoteHistorySanitize402r44(raw: unknown):
-    AdminNoteEntry402r44[] {
-  if (!Array.isArray(raw)) return [];
-  const out402r44: AdminNoteEntry402r44[] = [];
-  for (const x402r44 of raw) {
-    if (!x402r44 || typeof x402r44 !== "object") continue;
-    const e402r44 = x402r44 as Record<string, unknown>;
-    const note402r44 = String(e402r44.note || "").slice(0, 500);
-    if (!note402r44) continue;
-    out402r44.push({ note: note402r44,
-      at: String(e402r44.at || "").slice(0, 40),
-      views: Number.isInteger(e402r44.views) ? Number(e402r44.views) : -1,
-      amountCents: Number.isInteger(e402r44.amountCents)
-        ? Number(e402r44.amountCents) : -1,
-      approve: e402r44.approve === true });
-  }
-  return out402r44.slice(-20);
-}
-export function adminNoteHistory402r44(prevRaw: unknown,
-    currentNote: string, entry: AdminNoteEntry402r44):
-    AdminNoteEntry402r44[] {
-  const prev402r44 = adminNoteHistorySanitize402r44(prevRaw);
-  // i402r44 legacy current note (pre-history doc) is preserved as
-  // its own entry before the new one — views/amount unknown = -1,
-  // never invented. Already-last current is not duplicated.
-  const legacy402r44 = currentNote && currentNote !== entry.note
-      && prev402r44[prev402r44.length - 1]?.note !== currentNote
-    ? [{ note: currentNote.slice(0, 500), at: "", views: -1,
-        amountCents: -1, approve: false }] : [];
-  return [...prev402r44, ...legacy402r44, entry].slice(-20);
-}
-// i402r44-pure-end
-// i402r45-pure-start (order.adminNote preserve plan; selftest
-// extracts this block)
-// i402r45 the two remaining order.adminNote writers — dispute
-// outcome (resolveDispute308) and revision request
-// (requestRevision308) — overwrote the prior order.adminNote with
-// no trail. The adminNotes doc / countedViewsNote319 /
-// noteHistory402r44 were never touched by dispute (verified: the
-// only countedViewsNote319 writer is setCountedViews308), so the
-// internal note + override attestation survive there; but a
-// LEGACY pre-i319 internal note lives ONLY in order.adminNote,
-// and a prior dispute outcome / revision ask likewise had its
-// only order-side copy there (revisionHistory387 keeps revision
-// asks, the dispute doc keeps its reason — the legacy internal
-// note had no second copy). Fix: before overwriting, append the
-// prior order.adminNote to the admin-only noteHistory402r44 in
-// the SAME tx, reading adminNotes in-tx and never writing
-// countedViewsNote319 on an existing doc (no r44 CAS bypass: the
-// current internal note is untouched, tx contention retries).
-// Recount neighbour verified clean: recount341 overwrite already
-// appends recountHistory385 (note + prevStatus, cap 20).
-export function orderAdminNotePreservePlan402r45(orderExists: boolean,
-    noteExists: boolean, currentNote: string, lastHistoryNote: string,
-    priorOrderNote: string, newOrderNote: string):
-    "create" | "apply" | "noop" | "missing" {
-  if (!orderExists) return "missing"; // never zombie-create a note
-  if (!priorOrderNote || priorOrderNote === newOrderNote
-      || priorOrderNote === currentNote
-      || priorOrderNote === lastHistoryNote) return "noop";
-  return noteExists ? "apply" : "create";
-}
-// i402r45-pure-end
-// i402r45 read phase (before any tx write): plan + history for
-// preserving the prior order.adminNote; returns the write-phase
-// closure, or null when there is nothing to preserve. The entry
-// reuses the r44 history builder, so a pre-history current
-// internal note is preserved as its own legacy entry too;
-// views/amount unknown = -1, never invented.
-async function readOrderAdminNotePreserve402r45(
-    tx: { get: (r: never) => Promise<never>;
-      set: (r: never, d: never) => void;
-      update: (r: never, d: never) => void },
-    db: unknown, doc: (...a: never[]) => never,
-    serverTimestamp: () => unknown,
-    orderId: string, priorOrderNote: string, newOrderNote: string,
-    attempted402r45: { yes: boolean }): Promise<(() => void) | null> {
-  if (!priorOrderNote || priorOrderNote === newOrderNote) return null;
-  const snap402r45 = await tx.get(doc(db as never, "adminNotes" as never,
-    orderId as never) as never) as {
-      exists: () => boolean;
-      data: () => Record<string, unknown> };
-  const noteDoc402r45 = snap402r45.exists() ? snap402r45.data() : null;
-  const current402r45 = String(noteDoc402r45?.countedViewsNote319 || "");
-  const hist402r45 = adminNoteHistorySanitize402r44(
-    noteDoc402r45?.noteHistory402r44);
-  const plan402r45 = orderAdminNotePreservePlan402r45(true,
-    snap402r45.exists(), current402r45,
-    hist402r45[hist402r45.length - 1]?.note || "",
-    priorOrderNote, newOrderNote);
-  if (plan402r45 === "noop" || plan402r45 === "missing") return null;
-  attempted402r45.yes = true;
-  const history402r45 = adminNoteHistory402r44(
-    noteDoc402r45?.noteHistory402r44, current402r45,
-    { note: priorOrderNote.slice(0, 500), at: "", views: -1,
-      amountCents: -1, approve: false });
-  const ref402r45 = doc(db as never, "adminNotes" as never,
-    orderId as never);
-  // i402r45 create only the first note doc (current note stays
-  // empty, legacy order.adminNote display stands); an existing
-  // doc is update-only and countedViewsNote319 is never written.
-  return plan402r45 === "create"
-    ? () => tx.set(ref402r45 as never, { orderId,
-        countedViewsNote319: "", noteHistory402r44: history402r45,
-        updatedAt: serverTimestamp() } as never)
-    : () => tx.update(ref402r45 as never, { orderId,
-        noteHistory402r44: history402r45,
-        updatedAt: serverTimestamp() } as never);
-}
 // i308 counted views + amount: admin confirms real counted views; amount
 // is integer cents, capped by caller at budget/creatorsNeeded. Ledger
 // entry appended every time; correction allowed only before paid.
@@ -9275,8 +8414,7 @@ export async function setCountedViews308(order: OrderDoc, views: number, amountC
       placementOverrideReason402r25?: string;
       attestation402r25?: string;
       expectedPrev402r25?: { amountCents: number; countedViews: number;
-        status: string };
-      expectedNote402r44?: string }) { // i402r44 seen adminNotes note CAS // i402r25 author/placement/attestation/CAS // i376 freeze; i377 registry override; i402r14 rate override
+        status: string } }) { // i402r25 author/placement/attestation/CAS // i376 freeze; i377 registry override; i402r14 rate override
   if (!Number.isInteger(views) || views < 0 || !Number.isInteger(amountCents) || amountCents < 0)
     throw new Error("invalid-views-amount");
   // i375 amount-needs-views is enforced in-tx: a views-only save that
@@ -9478,42 +8616,7 @@ export async function setCountedViews308(order: OrderDoc, views: number, amountC
     // i319 ledger sits on the promoter-readable order doc: its note is
     // internal, so new entries carry no note text (legacy entries stand).
     const ledger = [...prevLedger,
-      { date: viewLedgerDate402r59(), views, note: "" }].slice(-50); // i402r59 Dhaka day, not UTC
-    // i319 (0.8) internal note lives in admin-only adminNotes/{orderId}
-    // in the SAME transaction — never on the promoter-readable order.
-    // i402r44 composed + read + CAS-checked BEFORE any tx write
-    // (Firestore reads precede writes; registry writes follow).
-    const rateOverride402r14 = cutSafe384(
-      String(rateOverrideReason402r14 || "").trim(), 300);
-    const noteAll402r14 = cutSafe384([note319,
-      // i402r25 checklist attestation + author/placement overrides
-      // are recorded with the approve, never just shown as text.
-      approve && opts402r25?.attestation402r25
-        ? `[verify402r25 ${cutSafe384(opts402r25.attestation402r25, 160)}]` : "",
-      approve && String(opts402r25?.authorOverrideReason402r25 || "").trim()
-        ? `[author-override402r25] ${cutSafe384(String(opts402r25?.authorOverrideReason402r25 || "").trim(), 200)}` : "",
-      approve && String(opts402r25?.placementOverrideReason402r25 || "").trim()
-        ? `[placement-override402r25] ${cutSafe384(String(opts402r25?.placementOverrideReason402r25 || "").trim(), 200)}` : "",
-      rateOverride402r14
-        ? `[rate-override402r14 amount ${amountCents} views ${views} rateCents ${rateGate402r14?.rateCents ?? 0} suggested ${rateGate402r14?.suggestedCents ?? 0}] ${rateOverride402r14}`
-        : ""].filter(Boolean).join(" "), 500);
-    let notePlan402r44: ReturnType<typeof adminNotePlan402r44> | null = null;
-    let noteHistory402r44: AdminNoteEntry402r44[] = [];
-    if (withNote319 && noteAll402r14) {
-      const noteSnap402r44 = await tx.get(doc(db, "adminNotes", order.id));
-      const noteDoc402r44 = noteSnap402r44.exists()
-        ? noteSnap402r44.data() : null;
-      notePlan402r44 = adminNotePlan402r44(true, noteSnap402r44.exists(),
-        String(noteDoc402r44?.countedViewsNote319 || ""),
-        opts402r25?.expectedNote402r44, noteAll402r14);
-      if (notePlan402r44 === "conflict")
-        throw new Error("admin-note-changed402r44"); // i402r44 stale tab: newer note protected, nothing saved
-      noteHistory402r44 = adminNoteHistory402r44(
-        noteDoc402r44?.noteHistory402r44,
-        String(noteDoc402r44?.countedViewsNote319 || ""),
-        { note: noteAll402r14, at: new Date().toISOString(), views,
-          amountCents: approve ? amountCents : centsOf250(d), approve });
-    }
+      { date: new Date().toISOString().slice(0, 10), views, note: "" }].slice(-50);
     if (approve) links402w.forEach((l, i402) => applyProofRegistry377(
       tx as never, db, doc as never, serverTimestamp, regSnaps402[i402],
       { orderId: order.id, creatorUid: String(d.creatorUid || ""),
@@ -9540,17 +8643,26 @@ export async function setCountedViews308(order: OrderDoc, views: number, amountC
           `ntok402r27-approve-${hash311(`${order.id}|${amountCents}|${views}|${canonical377}`)}`) } : {}),
       updatedAt: serverTimestamp(),
     });
-    // i402r44 create only the first note doc for this existing
-    // order; existing doc is update-only (never set-merge zombie),
-    // noop = identical retry already recorded, no duplicate entry.
-    if (notePlan402r44 === "create")
+    // i319 (0.8) internal note moves to admin-only adminNotes/{orderId}
+    // in the SAME transaction — never on the promoter-readable order.
+    const rateOverride402r14 = cutSafe384(
+      String(rateOverrideReason402r14 || "").trim(), 300);
+    const noteAll402r14 = cutSafe384([note319,
+      // i402r25 checklist attestation + author/placement overrides
+      // are recorded with the approve, never just shown as text.
+      approve && opts402r25?.attestation402r25
+        ? `[verify402r25 ${cutSafe384(opts402r25.attestation402r25, 160)}]` : "",
+      approve && String(opts402r25?.authorOverrideReason402r25 || "").trim()
+        ? `[author-override402r25] ${cutSafe384(String(opts402r25?.authorOverrideReason402r25 || "").trim(), 200)}` : "",
+      approve && String(opts402r25?.placementOverrideReason402r25 || "").trim()
+        ? `[placement-override402r25] ${cutSafe384(String(opts402r25?.placementOverrideReason402r25 || "").trim(), 200)}` : "",
+      rateOverride402r14
+        ? `[rate-override402r14 amount ${amountCents} views ${views} rateCents ${rateGate402r14?.rateCents ?? 0} suggested ${rateGate402r14?.suggestedCents ?? 0}] ${rateOverride402r14}`
+        : ""].filter(Boolean).join(" "), 500);
+    if (withNote319 && noteAll402r14)
       tx.set(doc(db, "adminNotes", order.id),
-        { orderId: order.id, countedViewsNote319: noteAll402r14,
-          noteHistory402r44, updatedAt: serverTimestamp() });
-    else if (notePlan402r44 === "apply")
-      tx.update(doc(db, "adminNotes", order.id),
-        { orderId: order.id, countedViewsNote319: noteAll402r14,
-          noteHistory402r44, updatedAt: serverTimestamp() });
+        { orderId: order.id, countedViewsNote319: noteAll402r14, updatedAt: serverTimestamp() },
+        { merge: true });
   }), 8000);
   try { await run319(true);
     if (approve && order.creatorUid) { // i362 sync failure surfaced, never swallowed
@@ -9717,22 +8829,10 @@ export async function seedProofRegistry377(): Promise<ProofRegistrySeed377> {
       byId379.set(d379.id, d379 as never);
   const snap = { docs: [...byId379.values()],
     size: truncated402r22 ? 501 : byId379.size };
-  // i402r36 seed EVERY link: only the primary was registered, so a
-  // duplicate of video #2..20 of a pre-registry approved order
-  // could still be paid on another order.
-  const rows = snap.docs.flatMap((x) => {
-    const d402r36 = x.data() as Record<string, unknown>;
-    const links402r36 = proofLinksOf402(d402r36);
-    const list402r36 = links402r36.length ? links402r36.map((l) => ({
-        url: l.url, views402r36: l.countedViews }))
-      : [{ url: proofLinkTruth402r25(d402r36),
-          views402r36: typeof d402r36.countedViews === "number"
-            ? Math.floor(d402r36.countedViews) : 0 }];
-    return list402r36.map((l) => ({ id: x.id, d: d402r36,
-      views402r36: l.views402r36,
-      canonical: canonicalProofUrl338(l.url),
-      fingerprint: proofFingerprint378(l.url) }));
-  }).filter((r) => r.canonical && r.fingerprint);
+  const rows = snap.docs.map((x) => ({ id: x.id, d: x.data() as Record<string, unknown> }))
+    .map((r) => ({ ...r, canonical: proofCanonicalOf377(r.d),
+      fingerprint: proofFingerprintOf378(r.d) }))
+    .filter((r) => r.canonical && r.fingerprint);
   // i378 seed writes pr2 fingerprint docs and honours legacy i377
   // claims (either doc naming another order = reported duplicate).
   // i402r22 registry lookup must cover EVERY scanned row: the old
@@ -9781,7 +8881,7 @@ export async function seedProofRegistry377(): Promise<ProofRegistrySeed377> {
         creatorUid: String(r.d.creatorUid || "").slice(0, 128),
         campaignId: String(r.d.campaignId || "").slice(0, 200),
         amountCents: centsOf250(r.d),
-        views377: r.views402r36, // i402r36 per-link views
+        views377: typeof r.d.countedViews === "number" ? r.d.countedViews : 0,
         overrides377: [], createdAt: fs.serverTimestamp(),
         updatedAt: fs.serverTimestamp() });
     try { await timeout(batch.commit(), 8000);
@@ -9797,9 +8897,7 @@ export async function requestRevision308(id: string, note: string): Promise<stri
   const { db } = await import("@/lib/firebase");
   const { doc, runTransaction, serverTimestamp } = await import("firebase/firestore");
   let token402r27 = "";
-  const attempted402r45 = { yes: false }; // i402r45 preserve attempted
-  const run402r45 = (preserve402r45: boolean) =>
-    timeout(runTransaction(db, async (tx) => { // i309 revision only from submitted proof
+  await timeout(runTransaction(db, async (tx) => { // i309 revision only from submitted proof
     const snap = await tx.get(doc(db, "orders", id));
     if (!snap.exists()) throw new Error("order-not-found");
     if (String(snap.data().cancelRequestStatus || "") === "requested")
@@ -9821,14 +8919,6 @@ export async function requestRevision308(id: string, note: string): Promise<stri
     // what was asked each time) was invisible to the owner.
     const hist387 = Array.isArray(snap.data().revisionHistory387)
       ? snap.data().revisionHistory387 as unknown[] : [];
-    // i402r45 preserve the prior order.adminNote (legacy internal
-    // note / dispute outcome) in admin-only history before this
-    // revision ask overwrites it; read before any tx write.
-    const preserveWrite402r45 = preserve402r45
-      ? await readOrderAdminNotePreserve402r45(tx as never, db,
-          doc as never, serverTimestamp, id,
-          String(snap.data().adminNote || ""),
-          cutSafe384(note.trim(), 500), attempted402r45) : null;
     tx.update(doc(db, "orders", id), { status: "Revision requested",
       revisionToken402r27: token402r27,
       adminNote: cutSafe384(note.trim(), 500),
@@ -9838,21 +8928,7 @@ export async function requestRevision308(id: string, note: string): Promise<stri
           prevStatus: String(snap.data().status || ""),
           amountCents: centsOf250(snap.data()) }],
       updatedAt: serverTimestamp() });
-    preserveWrite402r45?.(); // i402r45 same tx, history append only
-    }), 8000);
-  try { await run402r45(true); }
-  catch (e402r45) {
-    // i402r45 note preservation must never block the revision:
-    // rules-pending denial retries without it (prior note then
-    // overwritten as before) and says so honestly after commit.
-    const code402r45 = String((e402r45 as { code?: string })?.code
-      || (e402r45 as Error)?.message || "");
-    if (!attempted402r45.yes
-        || !/permission-denied|PERMISSION_DENIED/.test(code402r45))
-      throw e402r45;
-    await run402r45(false);
-    throw new Error("admin-note-preserve-rules-pending402r45");
-  }
+  }), 8000);
   return token402r27;
 }
 // i402r7 extension confirm must never move a deadline BACKWARD:
@@ -10037,7 +9113,7 @@ function mapAdminUser329(uid: string, d: Record<string, unknown>,
   u: Record<string, unknown> | undefined): AdminUser308 {
   return { uid, name: String(d.name || "Promoter"), username: String(d.username || ""),
     category: String(d.category || ""), location: String(d.location || ""),
-    verified: d.verified === true, verificationStatus: searchTraceNorm402r48(d.verificationStatus) || "", // i402r48
+    verified: d.verified === true, verificationStatus: String(d.verificationStatus || ""),
     publicVisible: d.publicVisible === true, suspended: u?.suspended === true, // i315
     walletChangedAt324: isoOf311(u?.walletChangedAt324) || undefined, // i324
     walletFirstAt324: isoOf311(u?.walletFirstAt324) || undefined,
@@ -10047,7 +9123,7 @@ function mapAdminUser329(uid: string, d: Record<string, unknown>,
       ? Number(u?.payoutReservedCents234) : undefined,
     walletNums324: sanitizeWallet177(u?.payoutWallet177).nums,
     platforms: Array.isArray(d.platforms) ? (d.platforms as string[]) : [],
-    socials: socialsNorm402r50(d.socials), // i402r50 trimmed values only, blank/non-string dropped
+    socials: (d.socials && typeof d.socials === "object") ? (d.socials as Record<string, string>) : {},
     followers: String(d.followers || "—"), bio: String(d.bio || ""),
     createdAt: isoOf311(d.createdAt) || undefined,
     updatedAt: isoOf311(d.updatedAt) || undefined }; // i402 recent-activity sort
@@ -10341,37 +9417,18 @@ export async function fetchPayoutExactPreflight377(id: string,
     verificationStatus402r29, killOpen402r29, formulaOk402r29,
     dup402r29 };
 }
-// i402r40-pure-start (public-visible plan; selftest extracts this block)
-// i402r40 show/hide used tx.set merge on BOTH docs: hiding a
-// deleted promoter recreated creators+users as partial zombies
-// (blank promoter back in the list), and showing one whose users
-// doc was deleted recreated a partial users doc. The creators doc
-// is the public truth — missing means blocked, never recreated;
-// the users mirror is updated only when it exists (r39 precedent).
-export function publicVisiblePlan402r40(creatorsExists: boolean,
-    usersExists: boolean): "apply-both" | "apply-creators" | "missing" {
-  if (!creatorsExists) return "missing";
-  return usersExists ? "apply-both" : "apply-creators";
-}
-// i402r40-pure-end
 export async function setPublicVisible308(uid: string, visible: boolean) {
   const { db } = await import("@/lib/firebase");
   const { doc, runTransaction } = await import("firebase/firestore");
   await timeout(runTransaction(db, async (tx) => { // i313 verify-check + both docs atomic
-    const cRef402r40 = doc(db, "creators", uid);
-    const uRef402r40 = doc(db, "users", uid);
-    const [snap, uSnap315] = await Promise.all(
-      [tx.get(cRef402r40), tx.get(uRef402r40)]); // i402r40 both read, hide too
-    const plan402r40 = publicVisiblePlan402r40(snap.exists(), uSnap315.exists());
-    if (plan402r40 === "missing")
-      throw new Error("public-target-missing402r40"); // i402r40 never zombie-recreate
-    if (visible && uSnap315.exists() && uSnap315.data().suspended === true)
+    const snap = await tx.get(doc(db, "creators", uid));
+    const uSnap315 = visible ? await tx.get(doc(db, "users", uid)) : null;
+    if (visible && uSnap315?.exists() && uSnap315.data().suspended === true)
       throw new Error("promoter-suspended315"); // i315 suspended stays hidden until unsuspended
-    if (visible && snap.data()?.verified !== true)
+    if (visible && (!snap.exists() || snap.data().verified !== true))
       throw new Error("promoter-not-verified309"); // i309 only verified promoters shown publicly
-    tx.update(cRef402r40, { publicVisible: visible });
-    if (plan402r40 === "apply-both") // i402r40 mirror only if it exists
-      tx.update(uRef402r40, { publicVisible: visible });
+    tx.set(doc(db, "creators", uid), { publicVisible: visible }, { merge: true });
+    tx.set(doc(db, "users", uid), { publicVisible: visible }, { merge: true });
   }), 8000);
 }
 // i315 admin suspend/unsuspend. Suspended flag lives ONLY on users/{uid}
@@ -10380,63 +9437,38 @@ export async function setPublicVisible308(uid: string, visible: boolean) {
 // showing publicly stays the separate verified-only action. Audit log +
 // promoter notification go through the admin page act() helper, same as
 // every other admin action.
-// i402r40 dead blind setSuspended308 removed: no callers remained
-// after i368/r39, but the exported writeBatch set-merge could still
-// resurrect deleted users/creators docs if ever wired again. The
-// only suspend path is setSuspendedAtomic368 (CAS, below).
+export async function setSuspended308(uid: string, suspended: boolean) {
+  const { auth, db } = await import("@/lib/firebase");
+  if (suspended && auth.currentUser?.uid === uid)
+    throw new Error("cannot-suspend-self315"); // i315 admin never locks themselves out
+  const { doc, writeBatch, serverTimestamp } = await import("firebase/firestore");
+  const b315 = writeBatch(db);
+  b315.set(doc(db, "users", uid), { suspended,
+    ...(suspended ? { publicVisible: false } : {}),
+    suspendedUpdatedAt: serverTimestamp() }, { merge: true });
+  if (suspended)
+    b315.set(doc(db, "creators", uid), { publicVisible: false }, { merge: true });
+  await timeout(b315.commit(), 8000);
+}
 // i368 suspend/unsuspend + reason in ONE batch: users flag, creators
 // unpublish, and promoterAdmin341.suspendReason341 can never half-apply
 // (old flow wrote suspend, then reason separately). Unsuspend clears
 // the stale reason in the same batch. Self-suspend still impossible.
-// i402r39-pure-start (suspend CAS plan; selftest extracts this block)
-// i402r39 suspend/unsuspend was a blind writeBatch set-merge: a
-// stale tab could unsuspend a promoter another tab had just
-// suspended (wiping the fresh reason), re-suspend over a fresh
-// unsuspend, and resurrect deleted users/creators as partial
-// zombie docs. Compare-and-set against the state the owner saw,
-// like holdPlan391; a missing users doc is never recreated.
-export function suspendPlan402r39(userExists: boolean,
-    current: unknown, expected: boolean):
-    "apply" | "conflict" | "missing" {
-  if (!userExists) return "missing";
-  return (current === true) === expected ? "apply" : "conflict";
-}
-// i402r39-pure-end
-export async function setSuspendedAtomic368(uid: string, suspended: boolean,
-    reason368 = "", expected402r39: boolean = !suspended) {
+export async function setSuspendedAtomic368(uid: string, suspended: boolean, reason368 = "") {
   const { auth, db } = await import("@/lib/firebase");
   if (suspended && auth.currentUser?.uid === uid)
     throw new Error("cannot-suspend-self315");
-  const { doc, runTransaction, serverTimestamp } =
-    await import("firebase/firestore");
-  await timeout(runTransaction(db, async (tx) => {
-    const uRef = doc(db, "users", uid);
-    const cRef = doc(db, "creators", uid);
-    const aRef402r42 = doc(db, "promoterAdmin341", uid);
-    const [uSnap, cSnap, aSnap402r42] = await Promise.all(
-      [tx.get(uRef), tx.get(cRef), tx.get(aRef402r42)]); // i402r42
-    const plan402r39 = suspendPlan402r39(uSnap.exists(),
-      uSnap.exists() ? uSnap.data().suspended : undefined, expected402r39);
-    if (plan402r39 === "missing")
-      throw new Error("suspend-target-missing402r39");
-    if (plan402r39 === "conflict")
-      throw new Error("suspend-changed402r39");
-    tx.update(uRef, { suspended,
-      ...(suspended ? { publicVisible: false } : {}),
-      suspendedUpdatedAt: serverTimestamp() });
-    // i402r39 creators doc only updated when it exists — a missing
-    // profile is never recreated as a partial zombie.
-    if (suspended && cSnap.exists())
-      tx.update(cRef, { publicVisible: false });
-    // i402r42 suspend-reason was never a deleted-promoter zombie
-    // (suspendPlan402r39 already requires the users doc), but write
-    // it as explicit create/update so no set-merge remains here.
-    const reasonPatch402r42 = { uid,
-      suspendReason341: suspended ? cutSafe384(reason368.trim(), 500) : "",
-      updatedAt: serverTimestamp() }; // i368 cleared on unsuspend
-    if (aSnap402r42.exists()) tx.update(aRef402r42, reasonPatch402r42);
-    else tx.set(aRef402r42, reasonPatch402r42);
-  }), 8000);
+  const { doc, writeBatch, serverTimestamp } = await import("firebase/firestore");
+  const b368 = writeBatch(db);
+  b368.set(doc(db, "users", uid), { suspended,
+    ...(suspended ? { publicVisible: false } : {}),
+    suspendedUpdatedAt: serverTimestamp() }, { merge: true });
+  if (suspended)
+    b368.set(doc(db, "creators", uid), { publicVisible: false }, { merge: true });
+  b368.set(doc(db, "promoterAdmin341", uid),
+    { uid, suspendReason341: suspended ? cutSafe384(reason368.trim(), 500) : "",
+      updatedAt: serverTimestamp() }, { merge: true }); // i368 cleared on unsuspend
+  await timeout(b368.commit(), 8000);
 }
 export type DeletionReq308 = { uid: string; reason: string; at: string; status: string };
 // i329 (0.9) deletion requests: filtered + ordered, 50/page.
@@ -10448,7 +9480,7 @@ export async function fetchDeletionRequests308(cursor329?: AdminCursor329 | null
       expandedStatusVariants402r9(["requested", "pending"])]], // i402r19 padded too (baseWhere queue has no residual page)
     map: (id, d) => { const r = (d.deletionRequest || {}) as Record<string, unknown>;
       return { uid: id, reason: String(r.reason || ""), at: String(r.at || ""),
-        status: String(r.status || "").trim() }; }, // i402r49 padded status displays clean
+        status: String(r.status || "") }; },
     key: (x) => x.uid,
     sort: (a, b) => String(a.at || "9999").localeCompare(String(b.at || "9999")) }, cursor329); // i311
   if (cursor329) return page392;
@@ -10589,15 +9621,11 @@ export async function markDeletionHandled308(uid: string,
         throw new Error("deletion-waiting-applications402r9|"
           + `${waiting402r9}|${selected402r9}`);
       phase402r9 = "write";
-      // i402r43 creators mirror update-only: set-merge here minted a
-      // {publicVisible:false} zombie creators doc when the promoter's
-      // creators doc was already gone (blank promoter back in counts).
-      const cSnap402r43 = await tx.get(fs390.doc(db, "creators", uid));
-      tx.update(ref390, { deletionRequest: { ...cur390, status: "handled",
-        handledAt: new Date().toISOString() }, publicVisible: false });
-      if (cSnap402r43.exists())
-        tx.update(fs390.doc(db, "creators", uid),
-          { publicVisible: false }); // i402r43 never recreate
+      tx.set(ref390, { deletionRequest: { ...cur390, status: "handled",
+        handledAt: new Date().toISOString() }, publicVisible: false },
+        { merge: true });
+      tx.set(fs390.doc(db, "creators", uid),
+        { publicVisible: false }, { merge: true });
     }), 8000);
   } catch (e402r9) {
     const msg402r9 = String((e402r9 as Error)?.message || "");
@@ -10618,7 +9646,7 @@ export async function fetchAdminContactMessages308(cursor329?: AdminCursor329 | 
     map: (id, d) => ({ id, topic: String(d.topic || ""), email: String(d.email || ""),
       reference: String(d.reference || ""), message: String(d.message || ""),
       status: contactStatus390(d.status), // i390 canonical variants
-      senderUid: searchTraceNorm402r48(d.senderUid) || "", // i402r48 trim/blank-drop
+      senderUid: String(d.senderUid || ""),
       createdAt: isoOf311(d.createdAt) || undefined }),
     key: (m) => m.id,
     sort: (a, b) => (a.status === "open" ? 0 : 1) - (b.status === "open" ? 0 : 1)
@@ -10681,12 +9709,7 @@ export async function resolveDispute308(disputeId: string, orderId: string, rele
   const { doc, runTransaction, serverTimestamp, collection, query,
     where, limit } = await import("firebase/firestore"); // i402r26 open-payout check
   let creator371 = "";
-  const attempted402r45 = { yes: false }; // i402r45 preserve attempted
-  const outcomeNote402r45 = (releaseToPromoter
-    ? "Dispute resolved: earnings released."
-    : "Dispute closed without release.") + " Reason: " + reason319;
-  const run402r45 = (preserve402r45: boolean) =>
-    timeout(runTransaction(db, async (tx) => { // i309 open disputes only, paid orders untouched
+  await timeout(runTransaction(db, async (tx) => { // i309 open disputes only, paid orders untouched
     const dSnap = await tx.get(doc(db, "disputes", disputeId));
     if (!dSnap.exists()) throw new Error("dispute-not-found");
     // i402r18 missing/blank status = open, same as mapDispute329 +
@@ -10711,15 +9734,6 @@ export async function resolveDispute308(disputeId: string, orderId: string, rele
     if (od319 && String(od319.cancelRequestStatus || "") === "requested")
       throw new Error("cancel-pending402r15");
     creator371 = String(od319?.creatorUid || dSnap.data().raisedBy || ""); // i371 ledger sync target
-    // i402r45 preserve the prior order.adminNote (legacy internal
-    // note / revision ask) in admin-only history before the
-    // outcome text overwrites it; read before any tx write. The
-    // adminNotes current note itself is never written here.
-    const preserveWrite402r45 = preserve402r45 && od319 && orderId
-      ? await readOrderAdminNotePreserve402r45(tx as never, db,
-          doc as never, serverTimestamp, orderId,
-          String(od319.adminNote || ""), outcomeNote402r45,
-          attempted402r45) : null;
     const freshCents319 = od319 ? centsOf250(od319) : 0;
     if (confirmed319 !== freshCents319) throw new Error("dispute-amount-changed319"); // i319 confirm = fresh cents
     // i314 close-without-release frees slot + lets promoter reapply (like cancel)
@@ -10757,15 +9771,6 @@ export async function resolveDispute308(disputeId: string, orderId: string, rele
     const regSnap377 = canonical377 && fingerprint378
       ? await readProofRegistry377(tx as never, db, doc as never,
           canonical377, fingerprint378) : null;
-    // i402r36 dispute release registers/checks EVERY link (was
-    // primary only: video #2 duplicate could release here, then
-    // approve-pay again on another order). Reads before writes.
-    const disputeLinks402r36 = releaseToPromoter && od319
-      ? proofLinksOf402(od319) : [];
-    const disputeRegSnaps402r36 = await Promise.all(
-      disputeLinks402r36.map((l) => readProofRegistry377(
-        tx as never, db, doc as never,
-        canonicalProofUrl338(l.url), proofFingerprint378(l.url))));
     // i402r26 release that INCREASES gross (disputed -> pending
     // payment) must not land while a payout request is open: the
     // open request's declared gross was computed without this
@@ -10866,19 +9871,8 @@ export async function resolveDispute308(disputeId: string, orderId: string, rele
           && (opts319?.forfeitTypedCents376 !== remaining371 || reason319.length < 10))
         throw new Error("dispute-close-forfeit-required376");
     }
-    if (releaseToPromoter && od319 && canonical377) {
-      if (disputeLinks402r36.length)
-        disputeLinks402r36.forEach((l, i402r36) =>
-          applyProofRegistry377(tx as never, db, doc as never,
-            serverTimestamp, disputeRegSnaps402r36[i402r36],
-            { orderId, creatorUid: String(od319.creatorUid || ""),
-              campaignId: String(od319.campaignId || ""),
-              amountCents: freshCents319, views: l.countedViews,
-              canonical: canonicalProofUrl338(l.url),
-              fingerprint: proofFingerprint378(l.url),
-              overrideReason: opts319?.dupOverrideReason377,
-              actorUid: auth.currentUser?.uid || "admin" })); // i402r36 every link
-      else applyProofRegistry377(tx as never, db, doc as never, serverTimestamp,
+    if (releaseToPromoter && od319 && canonical377)
+      applyProofRegistry377(tx as never, db, doc as never, serverTimestamp,
         regSnap377, { orderId, creatorUid: String(od319.creatorUid || ""),
           campaignId: String(od319.campaignId || ""), amountCents: freshCents319,
           views: typeof od319.countedViews === "number"
@@ -10886,7 +9880,6 @@ export async function resolveDispute308(disputeId: string, orderId: string, rele
           canonical: canonical377, fingerprint: fingerprint378,
           overrideReason: opts319?.dupOverrideReason377,
           actorUid: auth.currentUser?.uid || "admin" }); // i377 duplicate release blocks
-    }
     tx.update(doc(db, "disputes", disputeId),
       { status: releaseToPromoter ? "resolved-promoter" : "resolved-closed",
         resolutionReason319: reason319,
@@ -10899,7 +9892,8 @@ export async function resolveDispute308(disputeId: string, orderId: string, rele
       // release = pending payment (available in Payment Overview/Wallet);
       // close without release = cancelled (excluded, never frozen forever)
       status: releaseToPromoter ? "pending payment" : "cancelled",
-      adminNote: outcomeNote402r45, // i319 promoter-visible outcome text only
+      adminNote: (releaseToPromoter ? "Dispute resolved: earnings released." : "Dispute closed without release.")
+        + " Reason: " + reason319, // i319 promoter-visible outcome text only
       ...(releaseToPromoter && derivedCap402r10 > 0
         ? { capCents309: derivedCap402r10 } : {}), // i402r10 snapshot derived cap
       // i402r26 release stamps proofApprovedAt308 when missing, so
@@ -10919,28 +9913,11 @@ export async function resolveDispute308(disputeId: string, orderId: string, rele
       }
       tx.update(appRef314, { status: "withdrawn", updatedAt: serverTimestamp() });
     }
-    preserveWrite402r45?.(); // i402r45 same tx, history append only
-    }), 8000);
-  let preservePending402r45 = false;
-  try { await run402r45(true); }
-  catch (e402r45) {
-    // i402r45 note preservation must never block the decision:
-    // rules-pending denial retries without it (prior note then
-    // overwritten as before) and says so honestly after commit.
-    const code402r45 = String((e402r45 as { code?: string })?.code
-      || (e402r45 as Error)?.message || "");
-    if (!attempted402r45.yes
-        || !/permission-denied|PERMISSION_DENIED/.test(code402r45))
-      throw e402r45;
-    await run402r45(false);
-    preservePending402r45 = true;
-  }
+  }), 8000);
   if (creator371) { // i371 dispute outcome moves gross: re-anchor ledger
     try { await syncPayoutLedger353(creator371); }
     catch { throw new Error("ledger-sync-failed362"); } // decision saved, ledger stale
   }
-  if (preservePending402r45)
-    throw new Error("admin-note-preserve-rules-pending402r45");
 }
 
 // i402 full-scope admin search: exact document ID across the
