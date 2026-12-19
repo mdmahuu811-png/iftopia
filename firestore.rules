@@ -1053,10 +1053,14 @@ service cloud.firestore {
     match /adminNotes/{orderId} {
       allow read: if isAdmin();
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['orderId','countedViewsNote319','updatedAt'])
+        && request.resource.data.keys().hasOnly(['orderId','countedViewsNote319','noteHistory402r44','updatedAt'])
         && request.resource.data.get('orderId', orderId) == orderId
         && request.resource.data.get('countedViewsNote319', '') is string
-        && request.resource.data.get('countedViewsNote319', '').size() <= 500;
+        && request.resource.data.get('countedViewsNote319', '').size() <= 500
+        // i402r44 capped note history (admin-only doc; store
+        // sanitizes entries to note<=500/at/views/amount/approve)
+        && request.resource.data.get('noteHistory402r44', []) is list
+        && request.resource.data.get('noteHistory402r44', []).size() <= 20;
       allow delete: if isAdmin();
     }
     // i378 funding total induction: amountCents must equal the exact
@@ -1296,6 +1300,46 @@ service cloud.firestore {
              >= resource.data.get('overrides377', []).size()
         && fundingPrefixOk377(request.resource.data.get('overrides377', []),
              resource.data.get('overrides377', [])); // i377 overrides append-only
+    }
+    // i402r37 R23 funding reference registry: admin read/write ONLY
+    // (brand TxID + amounts never leak to promoters). One claim doc
+    // per normalized reference (fr-sha256(refNorm402r37)), written in
+    // the same tx as the funding save so two tabs cannot record one
+    // receipt on two campaigns. Delete DENIED: a freed claim
+    // (netCents402r37 <= 0 after correction/clear with the same
+    // reference) stays as evidence and is taken over, never erased
+    // -- erasing would reopen double-record. Holder may change ONLY
+    // from a freed claim to a positive net; refNorm is immutable.
+    match /fundingRefRegistry402r37/{id} {
+      allow read: if isAdmin();
+      allow delete: if false;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['refNorm402r37','method402r37','campaignId','netCents402r37','createdAt','updatedAt'])
+        && request.resource.data.refNorm402r37 is string
+        && request.resource.data.refNorm402r37.size() >= 4
+        && request.resource.data.refNorm402r37.size() <= 120
+        && request.resource.data.get('method402r37', '') is string
+        && request.resource.data.get('method402r37', '').size() <= 60
+        && request.resource.data.campaignId is string
+        && request.resource.data.campaignId.size() >= 1
+        && request.resource.data.campaignId.size() <= 200
+        && request.resource.data.netCents402r37 is int
+        && request.resource.data.netCents402r37 >= 1
+        && request.resource.data.netCents402r37 <= 10000000000;
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['refNorm402r37','method402r37','campaignId','netCents402r37','createdAt','updatedAt'])
+        && request.resource.data.refNorm402r37 == resource.data.refNorm402r37
+        && request.resource.data.get('method402r37', '') is string
+        && request.resource.data.get('method402r37', '').size() <= 60
+        && request.resource.data.campaignId is string
+        && request.resource.data.campaignId.size() >= 1
+        && request.resource.data.campaignId.size() <= 200
+        && request.resource.data.netCents402r37 is int
+        && request.resource.data.netCents402r37 >= -10000000000
+        && request.resource.data.netCents402r37 <= 10000000000
+        && (request.resource.data.campaignId == resource.data.campaignId
+            || (resource.data.netCents402r37 <= 0
+                && request.resource.data.netCents402r37 >= 1));
     }
     match /{document=**} { allow read, write: if false; }
   }

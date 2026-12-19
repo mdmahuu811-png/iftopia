@@ -57,7 +57,7 @@ import {
   fetchOrphanReportStatus391, closeOrphanReportStatus391,
   setPayoutHold391, removeStrike391, refreshPages391,
   deletionResidual392, announcementAudience392, deletionActiveOrders398, // i392 R20 + i402 shared deletion-active
-  fetchAnnouncementAudience392, budgetCommitments392,
+  fetchAnnouncementAudience392, budgetCommitments392, fetchCampaignWaitingCount402r34, // i402r34 exact waiting on Close/Pause
   fetchAdminPayoutsByIds392, runMissingIds392, linkHost392,
   dryRunLegacyBackfill385, applyLegacyBackfill385, promoterMoney385,
   type BackfillReport385, // i385 R13
@@ -257,11 +257,11 @@ html[data-theme="dark"] .adm339-triage-row:hover{background:#1e1a38}
 @media(pointer:coarse) and (max-height:500px){.adm308{--adm371-hdr:64px;--adm371-tab:100px}} /* i402r17 mascot hit area, landscape too */ /* i402r14 landscape header never shrinks to 52 (tabs clipped) */
 @media(min-width:901px) and (pointer:coarse) and (max-height:500px){.adm308{--adm371-hdr:67px}}
 .adm308-tabs{overscroll-behavior-x:contain} /* i402r14 rail end-swipe never chains to back-nav */
-.adm308 :is(a,button,input,select,textarea,summary,[tabindex]):not(.adm308-tab){scroll-margin-top:calc(var(--adm371-hdr) + env(safe-area-inset-top) + 76px)} /* i402r14 focused control never under header+tabs */
+.adm308 :is(a,button,input,select,textarea,summary,[tabindex]):not(.adm308-tab){scroll-margin-top:calc(var(--adm371-hdr) + env(safe-area-inset-top) + 84px)} /* i402r35 focused control clears header+72-75px tab bar (was +76, 1px in Firefox) */
 @media(min-width:1024px){.adm308 :is(a,button,input,select,textarea,summary,[tabindex]):not(.adm308-tab){scroll-margin-top:calc(var(--adm371-hdr) + 140px)}}
 @media(forced-colors:active){.adm308-tab.on{outline:2px solid Highlight}.adm329-count{border:1px solid ButtonText}}
 .adm308-tabs{top:calc(var(--adm371-hdr) + env(safe-area-inset-top))}
-.adm371-result{position:sticky;top:calc(var(--adm371-hdr) + env(safe-area-inset-top) + 75px);z-index:7;margin-bottom:12px} /* i402r14 one-row tab bar 67 + 8 gap; two-row desktop is static below */
+.adm371-result{position:sticky;top:calc(var(--adm371-hdr) + env(safe-area-inset-top) + 84px);z-index:7;margin-bottom:12px} /* i402r35 tab bar is 6+48+12+scrollbar+border=72-75, old +75 let banner tuck under it (Firefox thin scrollbar); +84 clears it, desktop static below */
 @media(min-width:1024px){.adm371-result{position:static} .adm308-card,.adm308 .panel{scroll-margin-top:calc(var(--adm371-hdr) + 150px)}} /* i402 wrapped desktop tab bar: result never overlaps it, anchors clear it */
 .adm308-card{scroll-margin-top:calc(var(--adm371-hdr) + env(safe-area-inset-top) + 140px)}
 .adm308-sticky{bottom:calc(var(--adm371-tab) + env(safe-area-inset-bottom))}
@@ -289,7 +289,8 @@ html[data-theme="dark"] .adm308-tabs{background:#12101f;border-bottom-color:#2e2
 /* i402r23 tab rail scroll affordance: hidden scrollbar + right-edge
    clip hid Support/More with no hint more tabs exist. Wrapper holds
    a chevron overlay (fades out at rail end), thin scrollbar, snap. */
-.adm308-tabwrap{position:sticky;top:calc(var(--adm371-hdr) + env(safe-area-inset-top));z-index:30}
+.adm308-tabwrap{position:sticky;top:calc(var(--adm371-hdr) + env(safe-area-inset-top));z-index:30;background:#faf9fc} /* i402r35 wrapper itself opaque: chevron fade/subpixel gap let card headings bleed through above tabs */
+html[data-theme="dark"] .adm308-tabwrap{background:#12101f}
 .adm308-tabwrap .adm308-tabs{position:static;scrollbar-width:thin;scroll-snap-type:x proximity;padding-right:36px}
 .adm308-tabwrap .adm308-tabs::-webkit-scrollbar{display:block;height:5px}
 .adm308-tabwrap .adm308-tabs::-webkit-scrollbar-thumb{background:#c4b5fd;border-radius:99px}
@@ -297,6 +298,8 @@ html[data-theme="dark"] .adm308-tabs{background:#12101f;border-bottom-color:#2e2
 .adm308-tabchev{position:absolute;right:0;top:0;bottom:0;width:34px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:var(--purple,#6217ee);background:linear-gradient(90deg,transparent,#faf9fc 55%);pointer-events:none;transition:opacity .15s}
 html[data-theme="dark"] .adm308-tabchev{background:linear-gradient(90deg,transparent,#12101f 55%);color:#c4b5fd}
 .adm308-tabchev.off{opacity:0}
+.adm308-tabwrap,.adm308-tabs{min-width:0;max-width:100%;box-sizing:border-box} /* i402r34 rail never blows past its column (grid/flex min-width:auto) */
+@media(max-width:479px){.adm308{min-width:0;max-width:100%}.adm308-tabwrap{max-width:100%}.adm308-tabs{max-width:100%}} /* i402r34 <480px phone rail fits viewport, tabs scroll inside */
 .adm308 .panel>h3,.adm308-card>h3,.adm308-card>h4{scroll-margin-top:calc(var(--adm371-hdr) + env(safe-area-inset-top) + 150px)}
 .adm308 summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:800;overflow-wrap:anywhere}
 .adm308 .btn[aria-pressed="true"]{background:linear-gradient(135deg,var(--purple,#6217ee),var(--purple-deep,#4c1d95));color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(98,23,238,.25)}
@@ -333,6 +336,10 @@ html[data-theme="dark"] .adm397-box{background:#17142b;color:#f1f5f9}
 .adm397-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;position:sticky;bottom:0;background:inherit;padding:12px 0 calc(4px + env(safe-area-inset-bottom));z-index:2} /* i402 sticky: long confirm never pushes Cancel below fold */
 .adm402-printonly{display:none}
 @media print{.adm402-screenonly{display:none!important}.adm402-printonly{display:inline!important}} /* i402 revealed account never prints full */
+/* i402r53 long URL/TxID/email/id values: card/muted already anywhere, but inline-flex links and thumbs flex items need explicit shrink caps or a long unbroken value can push past the card on mobile */
+.adm308 a,.adm322-sheet{overflow-wrap:anywhere}
+.adm308-card a:not(.btn){max-width:100%}
+.adm338-thumbs>div{min-width:0;max-width:100%}
 .adm397-acts .btn{flex:1 1 150px;min-height:54px;font-size:16px}
 @media print{.adm397-ovl{display:none!important}}
 `;
@@ -360,6 +367,8 @@ const targetLine391 = (t: ReportTarget391): string => {
 const safeHref309 = safeHttpHref311; // i311 shared sanitizer
 // i380 dates shown in Asia/Dhaka (was UTC slice: 00:30 Dhaka showed
 // yesterday). Invalid/legacy strings fall back to their date part.
+// i402r58 last raw-UTC-slice sites (recheck updated, proof versions,
+// payout-hold date, ownership date, audit when) now use these too.
 const dateDhaka380 = (iso?: string): string => {
   if (!iso) return "";
   const t = Date.parse(iso);
@@ -459,6 +468,8 @@ const ERR309: Record<string, string> = {
   "ticket-status-admin-only319": "Only admin can mark a ticket answered/closed. / শুধু অ্যাডমিন টিকিট answered/closed করতে পারবেন।",
   "ticket-not-yours319": "That ticket belongs to another promoter. / এই টিকিট অন্য প্রমোটারের।",
   "admin-note-rules-pending319": "Views/amount saved, but the internal note was NOT saved (rules pending). / ভিউ/টাকা সেভ হয়েছে, কিন্তু ভেতরের নোট সেভ হয়নি।",
+  "admin-note-changed402r44": "⛔ The internal note changed in another session — blocked from this stale tab so the newer note is not wiped. Refresh and re-check first. Nothing saved. / অন্য session-এ ভেতরের নোট বদলেছে — নতুন নোট মুছবে না বলে এই পুরনো tab থেকে বন্ধ। Refresh করে যাচাই করুন, কিছু সেভ হয়নি।",
+  "admin-note-preserve-rules-pending402r45": "⚠️ Decision saved, but the previous admin note could NOT be preserved in note history (rules pending) — it was overwritten. / সিদ্ধান্ত সেভ হয়েছে, কিন্তু আগের admin note history-তে সংরক্ষণ হয়নি (rules pending) — overwrite হয়ে গেছে।",
   "payout-receipt-required322": "Mark Paid needs the receipt sheet (TrxID + BDT + FX). / Mark Paid করতে রসিদ শিট লাগবে (TrxID + টাকা + FX রেট)।",
   "payout-receipt-rules-pending322": "Payment NOT recorded (rules pending) — retry later. Money state unchanged. / পেমেন্ট রেকর্ড হয়নি — পরে আবার চেষ্টা করুন। টাকার অবস্থা বদলায়নি।",
   "payout-duplicate-trxid322": "This TrxID is already recorded on this payout — check the receipt history, do not pay again. / এই TrxID ইতিমধ্যে এই পেআউটে রেকর্ড আছে — রসিদ হিস্ট্রি দেখুন, আবার পেমেন্ট করবেন না।",
@@ -508,6 +519,7 @@ const ERR309: Record<string, string> = {
   "funded-reference334": "Reference is too long (max 120 characters). / Reference বেশি লম্বা (সর্বোচ্চ ১২০ অক্ষর)।",
   "funded-reference-required402r28": "⛔ Binance/bKash/Nagad brand money needs its TxID/reference — new money without a reference is unprovable later. Nothing was recorded. / Binance/bKash/Nagad brand money-তে TxID/reference লাগবেই — reference ছাড়া নতুন টাকা রেকর্ড হবে না। কিছু রেকর্ড হয়নি।",
   "funding-ref-check-failed402r28": "⛔ Could not verify this reference against other campaigns — brand money was NOT recorded. Refresh and save again. / অন্য campaign-এর সঙ্গে reference যাচাই করা যায়নি — brand money রেকর্ড হয়নি। Refresh করে আবার save করুন।",
+  "funding-ref-registry-collision402r37": "⛔ Reference registry conflict — brand money was NOT recorded. Refresh and save again. / Reference registry conflict — brand money রেকর্ড হয়নি। Refresh করে আবার save করুন।",
   "receipt-fx-hard402r28": "⛔ BDT is over 5% away from USD × FX — that figure is wrong, no override can save it. Fix BDT or FX. Nothing recorded. / টাকা USD×FX থেকে ৫%-এর বেশি দূরে — এই হিসাব ভুল, override দিয়েও save হবে না। BDT বা FX ঠিক করুন। কিছু রেকর্ড হয়নি।",
   "funded-record-rules-pending334": "Campaign saved, but the brand money record was NOT saved (rules pending) — edit and save the record again. / Campaign সেভ হয়েছে, কিন্তু ব্র্যান্ডের টাকার রেকর্ড সেভ হয়নি — edit করে আবার সেভ করুন।",
   // i338 friendly bn/en errors (1.3 proof verdict)
@@ -541,6 +553,14 @@ const ERR309: Record<string, string> = {
   "report-target-changed391": "⚠️ Report target changed since it loaded — refresh and recheck amounts. Nothing was executed. / Target বদলেছে — refresh করুন।",
   "report-not-orphan391": "⚠️ That public status has a live report — decide it in the reports queue, not the orphan path. / Live report আছে — queue থেকেই সিদ্ধান্ত নিন।",
   "hold-changed391": "⚠️ Payout hold state changed elsewhere — refresh and recheck. Nothing was changed. / Hold অবস্থা বদলেছে — refresh করুন।",
+  "suspend-changed402r39": "⚠️ Suspend state changed elsewhere — refresh and recheck. Nothing was changed. / Suspend অবস্থা বদলেছে — refresh করুন, কিছু বদলায়নি।",
+  "public-target-missing402r40": "⛔ Promoter profile record not found — show/hide blocked, nothing was changed. / Promoter profile রেকর্ড পাওয়া যায়নি — কিছু বদলায়নি।",
+  "suspend-target-missing402r39": "⛔ Promoter account record not found — suspend/unsuspend blocked, nothing was changed. / Promoter-এর অ্যাকাউন্ট রেকর্ড পাওয়া যায়নি — কিছু বদলায়নি।",
+  "ownership-changed402r41": "⚠️ Channel ownership state changed elsewhere — refresh and recheck. Nothing was changed. / Channel ownership অবস্থা বদলেছে — refresh করুন, কিছু বদলায়নি।",
+  "ownership-target-missing402r41": "⛔ Promoter admin record not found — ownership change blocked, nothing was changed. / Promoter admin রেকর্ড পাওয়া যায়নি — ownership বদল বন্ধ, কিছু বদলায়নি।",
+  "ownership-patch-invalid402r41": "⛔ Ownership change blocked — invalid ownership data. Nothing was changed. / Ownership বদল বন্ধ — তথ্য ঠিক নেই, কিছু বদলায়নি।",
+  "promoter-target-missing402r42": "⛔ Promoter account record not found — warn/strike/hold/ownership blocked, nothing was changed. / Promoter-এর অ্যাকাউন্ট রেকর্ড পাওয়া যায়নি — কিছু বদলায়নি।",
+  "strike-changed402r42": "⚠️ Strike count changed elsewhere — refresh and recheck. Nothing was changed. / Strike সংখ্যা বদলেছে — refresh করুন, কিছু বদলায়নি।",
   "strike-cap391": "⛔ Strike cap (99) reached — warn blocked. / Strike সীমা (৯৯) শেষ।",
   "strike-none391": "⛔ No strike to remove. / সরানোর মতো strike নেই।",
   "deletion-changed390": "Deletion request changed (re-requested?) — refreshing, nothing was handled. / Deletion request বদলেছে — refresh হচ্ছে।",
@@ -1256,7 +1276,9 @@ export default function P() {
       text: completes ? `Payout sent: ${money308(payCents322)} to your ${p.method}. TrxID ${payForm322.trx.trim()}.`
         : `Partial payout sent: ${money308(payCents322)} to your ${p.method}. Remaining ${money308(remaining - payCents322)} is still payable. TrxID ${payForm322.trx.trim()}.`,
       href: "/dashboard/payment" },
-      `${money308(payCents322)} ${p.method} ${maskAccount322(p.account)} Trx ${maskTrx322(payForm322.trx)} ${bdtEcho322(bdtPaisa322)} @${fxNum322}`); // i322 audit masked
+      // i402r55 blank-FX Binance audit must not record the USD
+      // placeholder as taka sent (৳100.00 @1 for a $100 Binance pay)
+      `${money308(payCents322)} ${p.method} ${maskAccount322(p.account)} Trx ${maskTrx322(payForm322.trx)} ${binance402 ? "Binance USD (no BDT sent)" : `${bdtEcho322(bdtPaisa322)} @${fxNum322}`}`); // i322 audit masked
     if (done322) { void releasePayoutClaim402(p.id, payClaimGen402r25.current, true); // i402r25 setPaySheet322(null); // i402r9 receipt recorded // i402m
       setCheck338((m) => { const n = { ...m }; delete n[p.id];
         if (run338) persistRun388(runIds338, n); return n; }); } // i338+i390 persist: 48h from last payment, not last tick
@@ -1905,7 +1927,7 @@ export default function P() {
       let fnResult402r11: unknown;
       try { fnResult402r11 = await fn(); } catch (err375) {
         const m375 = (err375 as Error)?.message || "";
-        if (!["ledger-sync-failed362", "admin-note-rules-pending319"].includes(m375))
+        if (!["ledger-sync-failed362", "admin-note-rules-pending319", "admin-note-preserve-rules-pending402r45"].includes(m375)) // i402r45 decision saved, prior note not preserved
           throw err375;
         committedWarn375 = errText309(err375);
       }
@@ -2799,7 +2821,7 @@ export default function P() {
                 result: "No direct recheck for this action — refresh the tab and look. / সরাসরি যাচাই নেই — ট্যাব রিফ্রেশ করে দেখুন।" }); return; }
               try { const r = await fetchAdminDoc329(col, unconfirmed329.target); // exactly 1 read
                 setUnconfirmed329({ ...unconfirmed329, result: r.exists
-                  ? `Record exists, status "${r.status}"${r.updatedAt ? `, updated ${r.updatedAt.slice(0, 16).replace("T", " ")}` : ""}. / রেকর্ড আছে, স্ট্যাটাস "${r.status}"।`
+                  ? `Record exists, status "${r.status}"${r.updatedAt ? `, updated ${dateTimeDhaka380(r.updatedAt)}` : ""}. / রেকর্ড আছে, স্ট্যাটাস "${r.status}"।`
                   : "Record not found. / রেকর্ড পাওয়া যায়নি।" });
               } catch { setUnconfirmed329({ ...unconfirmed329,
                 result: "Recheck failed (connection?) — try again. / যাচাই ব্যর্থ — আবার চেষ্টা করুন।" }); }
@@ -2858,10 +2880,19 @@ export default function P() {
             measure402r27();
             const ro402r27 = new ResizeObserver(measure402r27);
             ro402r27.observe(n);
+            // i402r34 badge counts/font load widen scrollWidth
+            // without resizing the nav box: observe tabs too, and
+            // re-measure when fonts land, so a fitting rail never
+            // keeps a stale chevron (and a grown rail gains one).
+            n.querySelectorAll(".adm308-tab").forEach((el402r34) =>
+              ro402r27.observe(el402r34));
+            if (typeof document !== "undefined" && document.fonts?.ready)
+              document.fonts.ready.then(measure402r27).catch(() => {});
             return () => ro402r27.disconnect();
           }}
           onScroll={(e) => { const n = e.currentTarget;
-            setTabEnd402r23(n.scrollLeft + n.clientWidth >= n.scrollWidth - 4); }}>
+            setTabEnd402r23(n.scrollWidth <= n.clientWidth + 4 // i402r34 fits = no chevron
+              || n.scrollLeft + n.clientWidth >= n.scrollWidth - 4); }}>
           {TABS308.map(([id, label]) => { const n = tabBadge329(id);
             // i402r13 More: paused kill legs = separate indicator;
             // null dispute/report counts = unknown state shown,
@@ -3009,7 +3040,11 @@ export default function P() {
                 onClick={() => goItem339(r.tab as Tab308, r.id)}>
                 <span className="adm339-row-main">
                   <b>{TRIAGE_KIND339[r.kind]}</b> · {r.title}
-                  {r.moneyCents !== null && <> · <b>{money308(r.moneyCents)}</b></>}
+                  {r.kind === "application"
+                    ? r.moneyCents !== null
+                      ? <> · <b>cap {money308(r.moneyCents)}</b></> /* i402r34 cap, not owed money */
+                      : <> · <b>cap unknown / cap জানা নেই</b></>
+                    : r.moneyCents !== null && <> · <b>{money308(r.moneyCents)}</b></>}
                   <br /><small className="adm308-muted">{r.detail} · {r.status}
                     {r.createdAt ? ` · since ${dateDhaka380(r.createdAt)}` : " · no date on record / তারিখ নেই"}</small>
                 </span>
@@ -3021,24 +3056,24 @@ export default function P() {
               {triage339.length > 12 ? `Top 12 of ${triage339.length} fetched shown · ` : ""}
               {triageWait389.totalLine}</p>}
           </div>
-          <div className="panel"><h3>💰 Liability board / দায়ের হিসাব</h3>
+          <div className="panel"><h3>💰 Liability board / দায়ের হিসাব</h3> {/* i402r35 KPI amount/label explicit space joins: multiline b/span glued in text/screen-reader, r27 fixed other KPIs, liability missed */}
             <div className="adm308-kpis" style={{ marginBottom: 8 }}>
-              <div className="adm308-kpi"><b>{liabShow362 ? money308(liabShow362.totalOwedCents) : "—"}</b>
+              <div className="adm308-kpi"><b>{liabShow362 ? money308(liabShow362.totalOwedCents) : "—"}</b>{" "}
                 <span>Σ Owed total / মোট দায়</span></div>
-              <div className="adm308-kpi"><b>{liabShow362 ? money308(liabShow362.availableCents) : "—"}</b>
+              <div className="adm308-kpi"><b>{liabShow362 ? money308(liabShow362.availableCents) : "—"}</b>{" "}
                 <span>Available, not yet requested / Available, এখনো রিকোয়েস্ট হয়নি</span></div>
-              <div className="adm308-kpi"><b>{liabShow362 ? money308(liabShow362.pendingCents) : "—"}</b>
+              <div className="adm308-kpi"><b>{liabShow362 ? money308(liabShow362.pendingCents) : "—"}</b>{" "}
                 <span>Pending (approved, not available) / Pending (approved)</span></div>
-              <div className="adm308-kpi"><b>{liabShow362 ? money308(liabShow362.reservedCents) : "—"}</b>
+              <div className="adm308-kpi"><b>{liabShow362 ? money308(liabShow362.reservedCents) : "—"}</b>{" "}
                 <span>Reserved (payout requested) / Reserved (পেআউট রিকোয়েস্ট)</span></div>
-              <div className="adm308-kpi"><b>{liab334?.fundedRecordedCents != null ? money308(liab334.fundedRecordedCents) : "—"}</b>
+              <div className="adm308-kpi"><b>{liab334?.fundedRecordedCents != null ? money308(liab334.fundedRecordedCents) : "—"}</b>{" "}
                 <span>{`Brand money recorded${liab334?.fundedRecords != null ? ` (${liab334.fundedRecords} records)` : ""} / রেকর্ড করা ব্র্যান্ডের টাকা`}</span></div>
-              <div className="adm308-kpi"><b>{liab334?.coverageCents != null ? money308(liab334.coverageCents) : "—"}</b>
+              <div className="adm308-kpi"><b>{liab334?.coverageCents != null ? money308(liab334.coverageCents) : "—"}</b>{" "}
                 <span>{liab334?.coverageCents != null && liab334.coverageCents < 0
                   ? "⚠️ Shortfall vs owed / দায়ের তুলনায় ঘাটতি" : "Coverage vs owed / দায়ের তুলনায় কভারেজ"}</span></div>
-              <div className="adm308-kpi"><b>{liab334?.liveBudgetCents != null ? money308(liab334.liveBudgetCents) : "—"}</b>
+              <div className="adm308-kpi"><b>{liab334?.liveBudgetCents != null ? money308(liab334.liveBudgetCents) : "—"}</b>{" "}
                 <span>Live + paused campaign budgets / Live + paused বাজেট</span></div>
-              <div className="adm308-kpi"><b>{capExposure402 !== null ? money308(capExposure402) : "—"}</b>
+              <div className="adm308-kpi"><b>{capExposure402 !== null ? money308(capExposure402) : "—"}</b>{" "}
                 <span>Committed cap exposure (live+paused, selected × cap){capExposure402 === null ? " — campaigns not fully loaded / পুরো লোড হয়নি" : ""}</span></div>
               {(() => { const sel402 = camps.filter((c) => ["live", "paused"].includes(c.status))
                   .reduce((n, c) => n + (c.selected || 0), 0);
@@ -3052,9 +3087,9 @@ export default function P() {
                 const recComplete402r19 = capExposure402 !== null
                   && pageMeta329.orders?.loaded && !pageMeta329.orders?.hasMore;
                 return <div className="adm308-kpi"><b>{recComplete402r19
-                  ? money308(rec402.orderCapCents) : "—"}</b>
+                  ? money308(rec402.orderCapCents) : "—"}</b>{" "}
                   <span>{`Actual order cap commitments (${ord402.length} orders vs ${sel402} selected${recComplete402r19 ? rec402.mismatch ? " ⚠️ mismatch — inspect / মিলছে না" : " ✔" : " · partial — verdict unknown / আংশিক, রায় অজানা"}) · uncommitted ${recComplete402r19 ? money308(rec402.uncommittedCents) : "—"}${!pageMeta329.orders?.loaded || pageMeta329.orders?.hasMore ? " — orders not fully loaded" : ""}`}</span></div>; })()}
-              <div className="adm308-kpi"><b>{liabShow362 && liabShow362.disputedCents !== null ? money308(liabShow362.disputedCents) : "—"}</b>
+              <div className="adm308-kpi"><b>{liabShow362 && liabShow362.disputedCents !== null ? money308(liabShow362.disputedCents) : "—"}</b>{" "}
                 <span>Disputed (at stake, not in Σ owed) / Disputed (মোট দায়ে নেই)</span></div>
             </div>
             {(() => { const rc402r14 = reconCheck402r14({
@@ -3312,7 +3347,7 @@ export default function P() {
               <div className="adm308-card adm371-preview">
                 <b>{money308(Math.round((form.budget || 0) * 100))}</b> · {form.creatorsNeeded || 0} slots · cap {form.creatorsNeeded ? money308(Math.floor(Math.round((form.budget || 0) * 100) / form.creatorsNeeded)) : "—"} · {money308(Math.round((form.ratePerMillion || 0) * 100))}/1M · {form.deadlineDate || "—"}
                 <div className="adm308-acts"><button type="button" className="btn btn-ghost" aria-pressed={preview342} onClick={() => setPreview342(!preview342)}>Preview / প্রিভিউ</button></div>
-                {preview342 && <div style={{ marginTop: 8 }}><b>{form.title || "—"}</b> · {form.brand || "—"}<br /><span className="adm308-muted">{form.category} · {form.platform} · {form.deadlineDate || "—"}</span><p style={{ lineHeight: 1.6 }}>{form.desc || "—"}</p>{form.assetPack?.logoLink && <a href={safeHref309(form.assetPack.logoLink)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>Logo ↗</a>}</div>}
+                {preview342 && <div style={{ marginTop: 8 }}><b>{form.title || "—"}</b> · {form.brand || "—"}<br /><span className="adm308-muted">{form.category} · {form.platform} · {form.deadlineDate || "—"}</span><p style={{ lineHeight: 1.6 }}>{form.desc || "—"}</p>{form.assetPack?.logoLink?.trim() && <><a href={safeHref309(form.assetPack.logoLink.trim())} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>Logo: {form.assetPack.logoLink.trim()} ↗</a><LinkHost392 url={form.assetPack.logoLink.trim()} /></>}</div>}
               </div>
               <h4 style={{ marginTop: 16 }}>Usage rights</h4>
               <div className="adm308-form adm371-campform">
@@ -3352,8 +3387,7 @@ export default function P() {
               {c.assetPack?.logoLink && <div className="adm338-thumbs">
                 <Thumb338 label="Brand logo / লোগো" href={c.assetPack.logoLink}
                   src={imgTry402r19(c.assetPack.logoLink) ? c.assetPack.logoLink : ""} />
-                {!imgTry402r19(c.assetPack.logoLink) &&
-                  <a href={safeHref309(c.assetPack.logoLink)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>Logo ↗</a>}
+                <div><a href={safeHref309(c.assetPack.logoLink)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>Logo: {c.assetPack.logoLink} ↗</a><LinkHost392 url={c.assetPack.logoLink} /></div>{/* i402r52 logo value was label-only without thumbnail */}
               </div>}
               <div className="adm308-muted">{c.brand} · {c.category} · {c.platform}<br />
                 Budget {money308(c.budgetCents ?? Math.round(c.budget * 100))} · Rate {c.ratePerMillion ? money308(Math.round(c.ratePerMillion * 100)) : "—"}/1M views<br />
@@ -3401,6 +3435,22 @@ export default function P() {
                     {" "}· Cap at risk {money308(cap387 * notSub387.length)}
                     {pageMeta329.orders?.hasMore ? " (loaded orders only)" : ""}</>; })()}
                 </div>
+              {c.desc ? <details className="adm308-muted" data-print383="1" style={{ marginTop: 8 }}>
+                <summary style={{ cursor: "pointer", fontWeight: 800, minHeight: 48 }}>
+                  Brief / বিবরণ ({c.desc.length} chars)</summary>
+                <p style={{ lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{c.desc}</p>
+              </details> : <div className="adm308-muted">Brief: —</div>}{/* i402r50 brief was Edit/preview-only */}
+              {(() => { const pack402r51 = c.assetPack;
+                if (!pack402r51 || (!pack402r51.colour
+                    && !pack402r51.tagline && !pack402r51.donts))
+                  return null;
+                return <details className="adm308-muted" data-print383="1" style={{ marginTop: 8 }}>
+                  <summary style={{ cursor: "pointer", fontWeight: 800, minHeight: 48 }}>
+                    Logo pack / লোগো প্যাক</summary>
+                  {pack402r51.colour ? <div>Brand colour: {pack402r51.colour}</div> : null}
+                  {pack402r51.tagline ? <div>Tagline: {pack402r51.tagline}</div> : null}
+                  {pack402r51.donts ? <div>Don&apos;ts: {pack402r51.donts}</div> : null}
+                </details>; })()}{/* i402r51 colour/tagline/donts were Edit-form-only */}
               <div className="adm308-acts">
                 <button className="btn btn-ghost" disabled={!!busy} onClick={async () => editCampaign(c)}>✏️ Edit</button>
                 <button className="btn btn-ghost" disabled={!!busy} onClick={async () => editCampaign(c, true)}>📄 Clone</button>
@@ -3411,12 +3461,20 @@ export default function P() {
                   onClick={async () => { const bc376 = c.budgetCents ?? Math.round((c.budget || 0) * 100);
                     const co386 = orders.filter((o) => o.campaignId === c.id);
                     const rem386 = co386.reduce((x, o) => x + centsOf250(o) - (o.paidCents311 || 0), 0);
-                    if (await confirm309(`Pause "${c.title}"?\nBudget ${money308(bc376)} · selected ${c.selected || 0}/${c.creatorsNeeded || 0} · applied ${appliedCount.get(c.id) || 0} (loaded) · brand money recorded ${c.funding334 ? money308(c.funding334.amountCents) : c.fundingKnown334 === false ? "unknown" : money308(0)}\nLoaded orders ${co386.length} · remaining ${money308(rem386)}${pageMeta329.orders?.hasMore ? " (loaded orders only)" : ""}. Unpaid orders stay payable; new applications stop. / Pause করবেন?`)) act("campaign.paused", c.id, () => setCampaignStatus(c.id, "paused")); }}>⏸ Pause</button>}
+                    const wait402r34 = await fetchCampaignWaitingCount402r34(c.id); // i402r34 exact server count, unknown never 0
+                    const waitLine402r34 = wait402r34 === null
+                      ? "waiting applications unknown (exact count unavailable — not 0) / waiting-এর সঠিক হিসাব পাওয়া যায়নি"
+                      : `waiting applications ${wait402r34} exact (server count)`;
+                    if (await confirm309(`Pause "${c.title}"?\nBudget ${money308(bc376)} · selected ${c.selected || 0}/${c.creatorsNeeded || 0} · applied ${appliedCount.get(c.id) || 0} (loaded) · ${waitLine402r34} · brand money recorded ${c.funding334 ? money308(c.funding334.amountCents) : c.fundingKnown334 === false ? "unknown" : money308(0)}\nLoaded orders ${co386.length} · remaining ${money308(rem386)}${pageMeta329.orders?.hasMore ? " (loaded orders only)" : ""}. Unpaid orders stay payable; new applications stop. Waiting applications are NOT auto-rejected or notified. / Pause করবেন? waiting application auto-reject/notify হবে না।`)) act("campaign.paused", c.id, () => setCampaignStatus(c.id, "paused")); }}>⏸ Pause</button>}
                 {["draft", "live", "paused"].includes(c.status) && <button className="btn adm329-danger" disabled={!!busy || offline329}
                   onClick={async () => { const bc376 = c.budgetCents ?? Math.round((c.budget || 0) * 100);
                     const co386 = orders.filter((o) => o.campaignId === c.id);
                     const rem386 = co386.reduce((x, o) => x + centsOf250(o) - (o.paidCents311 || 0), 0);
-                    if (await confirm309(`Close "${c.title}"?\nBudget ${money308(bc376)} · selected ${c.selected || 0}/${c.creatorsNeeded || 0} · applied ${appliedCount.get(c.id) || 0} (loaded) · brand money recorded ${c.funding334 ? money308(c.funding334.amountCents) : c.fundingKnown334 === false ? "unknown" : money308(0)}\nLoaded orders ${co386.length} · remaining ${money308(rem386)}${pageMeta329.orders?.hasMore ? " (loaded orders only)" : ""}. Unpaid orders stay payable; applied promoters can no longer be selected unless reopened as draft and gone live again. / Close করবেন?`)) act("campaign.closed", c.id, () => setCampaignStatus(c.id, "closed")); }}>🗄 Close</button>}
+                    const wait402r34 = await fetchCampaignWaitingCount402r34(c.id); // i402r34 exact server count, unknown never 0
+                    const waitLine402r34 = wait402r34 === null
+                      ? "waiting applications unknown (exact count unavailable — not 0) / waiting-এর সঠিক হিসাব পাওয়া যায়নি"
+                      : `waiting applications ${wait402r34} exact (server count)`;
+                    if (await confirm309(`Close "${c.title}"?\nBudget ${money308(bc376)} · selected ${c.selected || 0}/${c.creatorsNeeded || 0} · applied ${appliedCount.get(c.id) || 0} (loaded) · ${waitLine402r34} · brand money recorded ${c.funding334 ? money308(c.funding334.amountCents) : c.fundingKnown334 === false ? "unknown" : money308(0)}\nLoaded orders ${co386.length} · remaining ${money308(rem386)}${pageMeta329.orders?.hasMore ? " (loaded orders only)" : ""}. Unpaid orders stay payable; applied promoters can no longer be selected unless reopened as draft and gone live again. Waiting applications are NOT auto-rejected or notified. / Close করবেন? waiting application auto-reject/notify হবে না।`)) act("campaign.closed", c.id, () => setCampaignStatus(c.id, "closed")); }}>🗄 Close</button>}
                 {["closed", "cancelled"].includes(c.status) && <button className="btn btn-ghost" disabled={!!busy || offline329}
                   onClick={async () => { const bc402r19 = c.budgetCents ?? Math.round((c.budget || 0) * 100); if (await confirm309(`Reopen "${c.title}" as draft? It stays hidden until you go live again.\nBudget ${money308(bc402r19)} · cap/promoter ${c.creatorsNeeded ? money308(Math.floor(bc402r19 / c.creatorsNeeded)) : "—"} · rate ${money308(Math.round((c.ratePerMillion || 0) * 100))}/1M · selected ${c.selected || 0}/${c.creatorsNeeded || 0} · brand money recorded ${c.funding334 ? money308(c.funding334.amountCents) : c.fundingKnown334 === false ? "unknown" : money308(0)}\n/ Draft হিসেবে আবার খুলবেন?`)) act("campaign.draft", c.id, () => setCampaignStatus(c.id, "draft")); }}>↩ Reopen as draft</button>}
                 {!["draft", "live", "paused", "closed", "completed", "cancelled"].includes(c.status) && <button className="btn btn-ghost" disabled={!!busy || offline329}
@@ -3482,6 +3540,7 @@ export default function P() {
                   {camp311 && <> <FundedChip334 c={camp311} /></>}
                   <br /><span className="adm308-muted">{a.campaignTitle}
                     {a.expectedViews ? ` · expected views ${a.expectedViews}` : ""}
+                    {a.deliveryDate ? ` · delivery ${a.deliveryDate}` : ""}{/* i402r49 delivery date was searchable, never on card */}
                     {a.createdAt ? ` · applied ${dateDhaka380(a.createdAt)}` : ""}
                     {camp311 ? <><br />Budget {money308(camp311.budgetCents ?? Math.round(camp311.budget * 100))} · Rate {money308(Math.round((camp311.ratePerMillion || 0) * 100))}/1M · Cap {camp311.creatorsNeeded ? money308(Math.floor((camp311.budgetCents ?? Math.round(camp311.budget * 100)) / camp311.creatorsNeeded)) : "—"} · Slots {camp311.selected || 0}/{camp311.creatorsNeeded || 0}{camp311.funding334?.amountCents ? ` · Received ${money308(camp311.funding334.amountCents)}` : ""}</> : null}
                     {(() => { const expViews369 = parseViews338(String(a.expectedViews || "")) || 0;
@@ -3508,10 +3567,11 @@ export default function P() {
               <div className="adm308-muted">Campaign: {a.campaignTitle}<br />
                 {u ? `${u.username ? "@" + u.username : "no username"} · ${u.category} · ${u.platforms.join(", ")} · ${u.verified ? "Verified ✔" : "Not verified"}` : a.creatorUid}
                 {a.expectedViews ? <><br />Expected views: {a.expectedViews}</> : null}
+                {a.deliveryDate ? <><br />Delivery date: {a.deliveryDate}</> : null}{/* i402r49 */}
                 {a.pitch ? <><br />Pitch: {a.pitch}</> : null}
-                {a.platformLink ? <><br /><a href={safeHref309(a.platformLink)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>Channel link ↗</a></> : null}
+                {a.platformLink ? <><br /><a href={safeHref309(a.platformLink)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>Channel link: {a.platformLink} ↗</a><LinkHost392 url={a.platformLink} /></> : null}{/* i402r51 channel value was label-only, no host chip */}
                 {u && Object.entries(u.socials).filter(([, v]) => v).map(([k, v]) => (
-                  <span key={k}> · <a href={safeHref309(v)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>{k} ↗</a><LinkHost392 url={v} /></span>))}
+                  <span key={k}> · <a href={safeHref309(v)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>{k}: {v} ↗</a><LinkHost392 url={v} /></span>))}{/* i402r50 social value was host-only */}
                 {a.reason ? <><br />Reason: {a.reason}</> : null}
               </div>
               {/* i402 unknown/missing status: no select/reject path
@@ -3702,11 +3762,30 @@ export default function P() {
             const amtNoViews338 = amtCents338 > 0 && views === 0;
             const verdictBlock338 = viewsParseErr338 || decreased338 || overCap338 || amtNoViews338;
             const fx338 = Number(fxIn338[o.id]) || 0;
-            const proofUrl338 = o.proofLink || o.proof?.liveLink || ""; // i402r25 one truth: submitted proofLink wins
-            const author402r25 = proofUrl338 ? proofAuthorVerdict402r25(proofUrl338,
-              [apps.find((a) => a.id === o.applicationId)?.platformLink,
-                ...Object.values(users.find((u) => u.uid === o.creatorUid)?.socials || {})],
-              o.platform311) : null; // i402r25
+            const proofUrl338 = (o.proofLink || o.proof?.liveLink || "").trim(); // i402r25 one truth: submitted proofLink wins; i402r52 whitespace-only is no proof
+            const shot402r52 = (o.proof?.screenshotLink || "").trim(); // i402r52 blank screenshot never a label
+            // i402r36 author badge = WORST verdict across ALL links
+            // (was primary only: video #2 wrong author showed green
+            // while store blocked approve — confusing + unsafe glance)
+            const authorVerdicts402r36 = (proofLinks402.length
+              ? proofLinks402.map((l) => l.url) : [proofUrl338])
+              .filter(Boolean).map((u402r36) => proofAuthorVerdict402r25(
+                u402r36,
+                [apps.find((a) => a.id === o.applicationId)?.platformLink,
+                  ...Object.values(users.find((u) => u.uid === o.creatorUid)?.socials || {})],
+                o.platform311));
+            const author402r25 = authorVerdicts402r36
+              .find((v) => v.state === "mismatch")
+              || authorVerdicts402r36.find((v) => v.state === "unknown")
+              || authorVerdicts402r36[0] || null; // i402r25+i402r36
+            const savedLinkSum402r36 = proofLinks402
+              .reduce((a, l) => a + (l.countedViews || 0), 0);
+            const linkSumMismatch402r36 = proofLinks402.length > 0
+              && savedLinkSum402r36 > 0
+              && savedLinkSum402r36 !== (o.countedViews || 0); // i402r36
+            const weakLink402r36 = proofLinks402.length
+              ? proofLinks402.some((l) => proofFingerprintWeak379(l.url))
+              : proofUrl338 ? proofFingerprintWeak379(proofUrl338) : false;
             // i402r26 placement truth: defaulted/absent proof pack
             // is "not recorded ⚠️", never full-duration green
             const place402r26 = placementVerdict402r26(
@@ -3725,15 +3804,16 @@ export default function P() {
               {proofWaiting339 && <> <AgeChip339 kind="proof" createdAt={o.proofSubmittedAt402 || o.createdAt} />
                 <span className="adm308-muted"> ({o.proofSubmittedAt402 ? "proof age" : "order age"} / বয়স)</span></>}
               {paidCents311 > 0 && <span className="badge green"> 💰 {money308(paidCents311)} already paid out</span>}
-              <div className="adm308-muted">Promoter: {o.withName} · Rate ${o.ratePerMillion ?? "—"}/1M
+              {o.lastPayoutId311 && <span className="adm308-muted"> · Last payout: {o.lastPayoutId311}</span>}{/* i402r47 trace: which payout paid this order */}
+              <div className="adm308-muted">Promoter: {o.withName}{o.creatorUsername ? ` @${o.creatorUsername}` : ""}{/* i402r49 username was confirm-only */}{o.brand311 ? ` · Brand: ${o.brand311}` : ""}{o.platform311 ? ` · Platform: ${o.platform311}` : ""} · Rate ${o.ratePerMillion ?? "—"}/1M{/* i402r47 brand/platform were searchable but invisible */}
                 {` · Snapshot cap ${o.capCents309 ? money308(o.capCents309) : "unknown"}`}{camp ? ` · Campaign cap $${cap.toFixed(2)}` : ""} · Counted views: {(o.countedViews || 0).toLocaleString("en-US")}
                 · Amount: {o.amountKnown402r25 === false ? "Unknown / অজানা" : money308(centsOf250(o))}{o.deliveryDate ? ` · Due ${o.deliveryDate}` : ""}</div>
               {proofUrl338 && <div className="adm308-muted">
-                Proof: <a href={safeHref309(proofUrl338)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>live post ↗</a><LinkHost392 url={proofUrl338} />{proofLinks402.length > 1 && <> · {proofLinks402.length}/20 videos: {proofLinks402.map((l, i402) => <span key={l.platform + l.id}> <a href={safeHref309(l.url)} target="_blank" rel="noreferrer">Video {i402 + 1} ↗</a>{l.countedViews ? ` (${l.countedViews.toLocaleString("en-US")})` : ""}</span>)}</>}
+                Proof: <a href={safeHref309(proofUrl338)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>live post: {proofUrl338} ↗</a><LinkHost392 url={proofUrl338} />{/* i402r52 proof value was host-only, search phantom */}{proofLinks402.length > 0 && <> · {proofLinks402.length}/20 videos: {proofLinks402.map((l, i402) => <span key={l.platform + l.id}> <a href={safeHref309(l.url)} target="_blank" rel="noreferrer">Video {i402 + 1} {l.platform}: {l.url} ↗</a><LinkHost392 url={l.url} /> ({(l.countedViews || 0).toLocaleString("en-US")} views)</span>)}</>}{o.proofSubmittedAt402 ? <> · Submitted {dateTimeDhaka380(o.proofSubmittedAt402)}</> : null}{linkSumMismatch402r36 ? <span className="badge amber"> ⚠️ per-link sum {savedLinkSum402r36.toLocaleString("en-US")} ≠ counted {(o.countedViews || 0).toLocaleString("en-US")}</span> : null}
                 {author402r25?.state === "match" && <span className="badge green"> ✔ author matches channel ({author402r25.proofChannel})</span>}
                 {author402r25?.state === "mismatch" && <span className="badge red"> ⛔ author {author402r25.proofChannel} ≠ promoter channel — approve needs typed override</span>}
                 {author402r25?.state === "unknown" && <span className="badge amber"> ⚠️ author not auto-verifiable — approve needs typed override</span>}
-                {o.proof?.screenshotLink ? <> · <a href={safeHref309(o.proof.screenshotLink)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>screenshot ↗</a><LinkHost392 url={o.proof.screenshotLink} /></> : null}
+                {shot402r52 ? <> · <a href={safeHref309(shot402r52)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>screenshot: {shot402r52} ↗</a><LinkHost392 url={shot402r52} /></> : null}
                 <br />Placement: {placeLabel402r26}
                 {place402r26.recorded && !place402r26.standard
                   ? " ⚠️ not upper-left full duration — approve needs typed override" : ""}
@@ -3743,29 +3823,30 @@ export default function P() {
               </div>}
               {/* i338 (1.3) one-glance verdict: proof + views + amount + cap */}
               <div className="adm338-verdict">
-                <div className="adm338-cell"><span>Proof / প্রমাণ</span>
-                  <b>{proofUrl338 ? "✔ Submitted" : "— Not yet"}</b>
+                <div className="adm338-cell"><span>Proof / প্রমাণ</span>{" "}
+                  <b>{proofUrl338 ? "✔ Submitted" : "— Not yet"}</b>{" "}
                   <span>{proofUrl338 ? placeLabel402r26 : "waiting for promoter"}</span></div>
-                <div className="adm338-cell"><span>Counted views / গণনা করা ভিউ</span>
-                  <b>{viewsParseErr338 ? "⚠️ unreadable" : viewsEcho338(views)}</b>
+                <div className="adm338-cell"><span>Counted views / গণনা করা ভিউ</span>{" "}
+                  <b>{viewsParseErr338 ? "⚠️ unreadable" : viewsEcho338(views)}</b>{" "}
                   <span>saved {viewsEcho338(o.countedViews || 0)}</span></div>
-                <div className="adm338-cell"><span>Expected / আশা করা ভিউ</span>
-                  <b>{expected338 > 0 ? viewsEcho338(expected338) : "unknown"}</b>
+                <div className="adm338-cell"><span>Expected / আশা করা ভিউ</span>{" "}
+                  <b>{expected338 > 0 ? viewsEcho338(expected338) : "unknown"}</b>{" "}
                   <span>{expected338 > 0 ? "promoter's own estimate" : "no estimate on record"}</span></div>
-                <div className="adm338-cell"><span>Amount / টাকা · cap {capCents309 > 0 ? money308(capCents309) : "unknown"}</span>
-                  <b>{money308(amtCents338)}{capCents309 > 0 ? ` (${Math.round(amtCents338 / capCents309 * 100)}% of cap)` : ""}</b>
+                <div className="adm338-cell"><span>Amount / টাকা · cap {capCents309 > 0 ? money308(capCents309) : "unknown"}</span>{" "}
+                  <b>{money308(amtCents338)}{capCents309 > 0 ? ` (${Math.round(amtCents338 / capCents309 * 100)}% of cap)` : ""}</b>{" "}
                   <span>suggested ${suggested.toFixed(2)} · rate ${o.ratePerMillion ?? "—"}/1M
                     {fx338 > 0 ? ` · ≈ ${bdtEcho322(Math.round(amt * fx338 * 100))} @ your ৳${fx338}/$1 (display only)` : ""}</span></div>
               </div>
+              {o.proofStatus402r50 && <div className="adm308-muted">Legacy proof status: {o.proofStatus402r50}{!proofUrl338 ? " ⚠️ no proof link on record" : ""}</div>}{/* i402r50 legacy proof.status was searchable but invisible */}
               {/* i402 standard proof/views verification checklist — same every order */}
               {/* i402r25 checklist ticks, recorded on approve —
                   approve stays disabled until every tick is on */}
               <div className="adm308-muted" style={{ marginTop: 8, lineHeight: 1.7 }}>
                 <b>Verify / যাচাই</b> (tick all to approve · amount = views/1M × rate, capped {capCents309 > 0 ? money308(capCents309) : "unknown"} · duplicate {dup338.length ? "⚠️ found" : "✔ none loaded"}):
-                {([["author", "live post opened, author = promoter channel"],
-                  ["logo", "original logo upper-left ~20%, first-to-last frame"],
-                  ["competitor", "no competitor logo"],
-                  ["views", "counted views read from live post"]] as const).map(([k, label]) =>
+                {([["author", proofLinks402.length > 1 ? `all ${proofLinks402.length} videos opened, author = promoter channel` : "live post opened, author = promoter channel"],
+                  ["logo", proofLinks402.length > 1 ? "every video: original logo upper-left ~20%, first-to-last frame" : "original logo upper-left ~20%, first-to-last frame"],
+                  ["competitor", proofLinks402.length > 1 ? "no competitor logo in any video" : "no competitor logo"],
+                  ["views", proofLinks402.length > 1 ? "counted views read from every live post" : "counted views read from live post"]] as const).map(([k, label]) =>
                   <label key={k} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 48, cursor: "pointer" }}>
                     <input type="checkbox" checked={!!ticks402r25[k]}
                       style={{ width: 22, height: 22 }}
@@ -3776,20 +3857,19 @@ export default function P() {
               {proofWaiting339 && !proofUrl338 && <div className="adm308-err" role="alert">
                 ⛔ Status says proof submitted but NO proof link on record — approve is blocked until the promoter submits the live link. / Status submitted কিন্তু proof link নাই — approve বন্ধ।</div>}
               <div className="adm338-thumbs">
-                <Thumb338 label="Proof screenshot / প্রমাণ ছবি" href={o.proof?.screenshotLink || ""}
-                  src={o.proof?.screenshotLink && imgTry402r19(o.proof.screenshotLink) ? o.proof.screenshotLink : ""} />{/* i392 never auto-load http/private/credential screenshot hosts; i402r19 extensionless tries too */}
+                <Thumb338 label="Proof screenshot / প্রমাণ ছবি" href={shot402r52}
+                  src={shot402r52 && imgTry402r19(shot402r52) ? shot402r52 : ""} />{/* i402r53 thumb = trimmed text-link value, never raw padded */}{/* i392 never auto-load http/private/credential screenshot hosts; i402r19 extensionless tries too */}
                 <Thumb338 label="Live post / লাইভ পোস্ট" href={proofUrl338} src={ytThumb338(proofUrl338)} />
                 <Thumb338 label="Brand logo / লোগো" href={logoUrl338}
                   src={logoUrl338 && imgTry402r19(logoUrl338) ? logoUrl338 : ""} />
-                {logoUrl338 && !imgTry402r19(logoUrl338) &&
-                  <a href={safeHref309(logoUrl338)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>Logo ↗</a>}
+                {logoUrl338 && <div><a href={safeHref309(logoUrl338)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>Logo: {logoUrl338} ↗</a><LinkHost392 url={logoUrl338} /></div>}{/* i402r52 logo value was label-only without thumbnail */}
               </div>
               {dup338.length > 0 && <div className="adm308-err" role="alert">
                 ⚠️ <b>Duplicate proof link</b> — same post on {dup338.length} other loaded order(s): {dup338.join(", ")}.
                 Check before approving; one post must not be paid twice.
                 / একই প্রমাণ লিংক অন্য অর্ডারেও আছে — approve করার আগে যাচাই করুন, এক পোস্টে দুইবার টাকা নয়।
                 {pageMeta329.orders?.hasMore ? " (checked loaded orders only / শুধু লোড করা অর্ডার যাচাই হয়েছে)" : ""}</div>}
-              {proofUrl338 && proofFingerprintWeak379(proofUrl338) && <div className="adm324-warn" role="alert">
+              {proofUrl338 && weakLink402r36 && <div className="adm324-warn" role="alert">{/* i402r36 any link */}
                 ⚠️ <b>Shortlink / no post id</b> — this link hides the post id, so the same post via its long link would not auto-block as duplicate. Amount at stake {money308(amtCents338)}. Open it and check the post before approving.
                 / Shortlink — পোস্ট id লুকানো, long link-এ একই পোস্ট duplicate হিসেবে auto-block হবে না। Approve-এর আগে খুলে যাচাই করুন।</div>}
               {overExpected338 && <div className="adm324-warn" role="alert">
@@ -3822,9 +3902,9 @@ export default function P() {
                 <summary style={{ cursor: "pointer", fontWeight: 800, minHeight: 48 }}>
                   Previous proof versions ({o.proofVersions324!.length}) / আগের প্রমাণ সংস্করণ</summary>
                 {o.proofVersions324!.map((v, i) => <div key={i}>
-                  v{i + 1}: <a href={safeHref309(v.link)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>link ↗</a><LinkHost392 url={v.link} />
-                  {v.screenshot ? <> · <a href={safeHref309(v.screenshot)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>screenshot ↗</a><LinkHost392 url={v.screenshot} /></> : null}
-                  {` · ${v.at.slice(0, 16).replace("T", " ")} · by ${v.by === "admin" ? "admin" : "promoter"}`}</div>)}
+                  v{i + 1}: <a href={safeHref309(v.link)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>link: {v.link} ↗</a><LinkHost392 url={v.link} />
+                  {v.screenshot ? <> · <a href={safeHref309(v.screenshot)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>screenshot: {v.screenshot} ↗</a><LinkHost392 url={v.screenshot} /></> : null}
+                  {` · ${dateTimeDhaka380(v.at)} · by ${v.by === "admin" ? "admin" : "promoter"}`}</div>)}
               </details>}
               {proofFrozen324(o.status) && <div className="adm308-form" style={{ marginTop: 8 }}>
                 <label>Admin proof correction link (https) / সংশোধনের লিংক
@@ -3935,6 +4015,10 @@ export default function P() {
                       act("order.recount." + st, o.id, () => setRecount341(o.id, st, note || ""), undefined, note || st); }}>{st}</button>)}
               </div>
               {o.adminNote && <div className="adm308-muted">Admin note: {o.adminNote}</div>}
+              {o.adminFlag && <div className="adm308-muted">🚩 Admin flag: {o.adminFlag}</div>}{/* i402r46 was searchable but invisible */}
+              {o.cancelRequestStatus && o.cancelRequestStatus !== "requested" && <div className="adm308-muted">Cancel request: {o.cancelRequestStatus}</div>}{/* i402r48 approved/rejected was searchable but invisible */}
+              {!!o.adminNoteHistory402r44?.length && <details><summary className="adm308-muted" style={{ cursor: "pointer", minHeight: 48 }}>📝 Note history ({o.adminNoteHistory402r44.length}) / আগের নোট</summary>
+                {o.adminNoteHistory402r44.map((h402r44, i402r44) => <div key={i402r44} className="adm308-muted">#{i402r44 + 1} · {h402r44.at ? dateTimeDhaka380(h402r44.at) : "—"} · {h402r44.approve ? "approve" : "views"} · views {h402r44.views >= 0 ? h402r44.views.toLocaleString("en-US") : "—"} · amount {h402r44.amountCents >= 0 ? money308(h402r44.amountCents) : "—"} — {h402r44.note}</div>)}</details>}
               {o.extensions.filter((e) => e.status === "requested").map((e) => {
                 const idx = o.extensions.indexOf(e);
                 return <div key={idx} className="adm308-muted" style={{ marginTop: 8 }}>
@@ -3963,7 +4047,7 @@ export default function P() {
               {!paid && <>
                 <div className="adm308-form" style={{ marginTop: 12 }}>
                   {proofLinks402.map((l, i402) => (
-                    <label key={l.platform + l.id}>Video {i402 + 1} counted views / ভিউ — <a href={safeHref309(l.url)} target="_blank" rel="noreferrer">{l.platform} ↗</a>
+                    <label key={l.platform + l.id}>Video {i402 + 1} counted views / ভিউ — <a href={safeHref309(l.url)} target="_blank" rel="noreferrer">{l.platform}: {l.url} ↗</a><LinkHost392 url={l.url} />
                       <input className="input" type="text" inputMode="numeric" autoComplete="off"
                         aria-label={`Video ${i402 + 1} counted views`}
                         value={linkViewsIn402[o.id]?.[i402] ?? String(perLink402[i402] || "")}
@@ -4017,7 +4101,7 @@ export default function P() {
                       : "";
                     if (!await confirm309(`✔ Approve proof?\nPromoter: ${o.creatorUsername ? "@" + o.creatorUsername : o.creatorUid} · Campaign: ${o.campaignTitle || o.title}\nAmount ${money308(amtCents338)} · counted views ${viewsEcho338(views)} · cap ${capCents309 > 0 ? money308(capCents309) : "unknown"} · already paid ${money308(paidCents311)} · remaining after approve ${money308(Math.max(0, amtCents338 - paidCents311))}${placementWarn402r13}\n/ Approve করবেন?`)) return;
                     if (dup338.length && !await confirm309(`⚠️ Same proof link is on ${dup338.length} other order(s). Approve anyway? One post must not be paid twice. / একই প্রমাণ লিংক অন্য অর্ডারে আছে — তবু approve করবেন?`)) return; // i338 duplicate guard
-                    if (proofUrl338 && proofFingerprintWeak379(proofUrl338) && !await confirm309(`⚠️ Shortlink proof — post id hidden, long-form duplicate would not auto-block. You opened it and verified this exact post? Approve ${money308(amtCents338)} anyway? / Shortlink — খুলে এই পোস্টটাই যাচাই করেছেন? ${money308(amtCents338)} approve করবেন?`)) return; // i379 weak fingerprint
+                    if (proofUrl338 && weakLink402r36 && !await confirm309(`⚠️ Shortlink proof — post id hidden, long-form duplicate would not auto-block. You opened it and verified this exact post? Approve ${money308(amtCents338)} anyway? / Shortlink — খুলে এই পোস্টটাই যাচাই করেছেন? ${money308(amtCents338)} approve করবেন?`)) return; // i379 weak fingerprint
                     if (overExpected338 && !await confirm309(`⚠️ Counted views ${viewsEcho338(views)} are over 3x expected ${viewsEcho338(expected338)}. You re-checked the live post? Approve anyway? / ভিউ আশার ৩ গুণের বেশি — লাইভ পোস্ট আবার দেখেছেন?`)) return; // i338 >3x guard
                     if (paidCents311 > 0 && Math.round(amt * 100) > centsOf250(o) && !await confirm309(`This order already paid out ${money308(paidCents311)}. Increase its amount to ${money308(Math.round(amt * 100))}?`)) return;
                     if (suggested > 0 && Math.abs(amt - suggested) > Math.max(0.01, suggested * 0.1) && !await confirm309(`Amount $${amt.toFixed(2)} differs from views×rate suggestion $${suggested.toFixed(2)}. Continue?`)) return; // i314 extra-zero typo guard
@@ -4040,7 +4124,8 @@ export default function P() {
                         placementOverrideReason402r25: placementReason402r25,
                         attestation402r25: `author+logo+competitor+views ticked; author=${author402r25?.state || "unknown"} ${author402r25?.proofChannel || ""}`,
                         expectedPrev402r25: { amountCents: centsOf250(o),
-                          countedViews: o.countedViews || 0, status: o.status } }),
+                          countedViews: o.countedViews || 0, status: o.status },
+                        expectedNote402r44: o.adminNote319 }), // i402r44 seen note CAS
                       prompt397), prompt397), prompt397), // i402r25 author/placement/attestation/CAS
                     { uid: o.creatorUid, icon: "✅", text: `Proof approved for "${o.campaignTitle || o.title}" — ${money308(Math.round(amt * 100))} is now in your available balance.`, href: "/dashboard/payment" }, `${Math.floor(views)} views, ${money308(Math.round(amt * 100))}`); }}>
                     ✔ Approve {money308(amtCents338)} · {viewsEcho338(views)} views</button>
@@ -4057,7 +4142,8 @@ export default function P() {
                       { proofLinkViews402: proofLinks402.length ? perLink402.map((v) => v || 0) : undefined,
                         expectedPrev402r25: { amountCents: centsOf250(o),
                           countedViews: o.countedViews || 0,
-                          status: o.status } }), // i402m views-only never writes amount (store)
+                          status: o.status },
+                        expectedNote402r44: o.adminNote319 }), // i402r44 seen note CAS // i402m views-only never writes amount (store)
                     undefined, `${Math.floor(views)} views, amount unchanged ${money308(centsOf250(o))}`);
                   }}>
                     Save views only · amount stays {money308(centsOf250(o))}</button>
@@ -4094,7 +4180,7 @@ export default function P() {
             <div className="adm308-kpi"><b>{money345?.nagadPaid != null ? money308(money345.nagadPaid) : "—"}</b>{" "}<span>Nagad paid</span></div>
             <div className="adm308-kpi"><b>{money345?.binancePaid != null ? money308(money345.binancePaid) : "—"}</b>{" "}<span>Binance paid</span></div>
             {/* i368 BDT paid from loaded receipts only (nested receipts cannot aggregate) */}
-            <div className="adm308-kpi"><b>{bdtEcho322(payouts.reduce((s, p) => s + (p.receipts322 || []).filter((r) => r.method !== "Binance").reduce((x, r) => x + r.bdtPaisa, 0), 0))}</b>
+            <div className="adm308-kpi"><b>{bdtEcho322(payouts.reduce((s, p) => s + (p.receipts322 || []).filter((r) => r.method !== "Binance").reduce((x, r) => x + r.bdtPaisa, 0), 0))}</b>{" "}
               <span>BDT paid, loaded receipts ({payouts.length}{pageMeta329.payouts?.total != null ? `/${pageMeta329.payouts.total}` : ""}{pageMeta329.payouts?.hasMore ? ", truncated — Load more" : ""}) / টাকা পেইড (লোড করা রসিদ)</span></div>
           </div>
           <div className="adm308-acts" style={{ marginBottom: 12 }}>
@@ -4288,17 +4374,17 @@ export default function P() {
                 {paid322 > 0 && <><br /><b>Paid so far / এখন পর্যন্ত পেইড: {money308(paid322)} · Remaining / বাকি: {money308(remain322)}</b></>}
               </div>
               <div className="adm324-grid">
-                <div className="adm324-cell"><span>Declared gross (request snapshot) / ঘোষিত gross</span>
+                <div className="adm324-cell"><span>Declared gross (request snapshot) / ঘোষিত gross</span>{" "}
                   <b>{integ324.declaredGrossCents === null ? "— (legacy)" : money308(integ324.declaredGrossCents)}</b></div>
-                <div className="adm324-cell"><span>Recomputed gross (orders) / পুনঃহিসাব gross</span>
+                <div className="adm324-cell"><span>Recomputed gross (orders) / পুনঃহিসাব gross</span>{" "}
                   <b>{money308(gross311)}</b></div>
-                <div className="adm324-cell"><span>Held+paid payouts · counter {integ324.counterCents === null ? "—" : money308(integ324.counterCents)}</span>
+                <div className="adm324-cell"><span>Held+paid payouts · counter {integ324.counterCents === null ? "—" : money308(integ324.counterCents)}</span>{" "}
                   <b>{money308(held311)}</b></div>
-                <div className="adm324-cell"><span>Recomputed available for remainder / বাকির জন্য available</span>
+                <div className="adm324-cell"><span>Recomputed available for remainder / বাকির জন্য available</span>{" "}
                   <b>{money308(avail311)}</b></div>
-                <div className="adm324-cell"><span>Ledger gross (anchor) / ledger gross</span>
+                <div className="adm324-cell"><span>Ledger gross (anchor) / ledger gross</span>{" "}
                   <b>{!preflight362 ? "…" : !preflight362.ok ? "unknown" : ledger362 ? money308(ledger362.grossCents) : "— none"}</b></div>
-                <div className="adm324-cell"><span>Ledger held (anchor) / ledger held</span>
+                <div className="adm324-cell"><span>Ledger held (anchor) / ledger held</span>{" "}
                   <b>{!preflight362 ? "…" : !preflight362.ok ? "unknown" : ledger362 ? money308(ledger362.heldCents) : "— none"}</b></div>
               </div>
               {st === "pending" && preflight362 && !preflight362.ok &&
@@ -4480,7 +4566,7 @@ export default function P() {
                 <div className="adm308-muted">{u.username ? "@" + u.username : "no username"} · {u.category} · {u.location}
                   {full313?.platforms?.length ? <> · {full313.platforms.join(", ")}</> : null}
                   {full313 && Object.entries(full313.socials).filter(([, v]) => v).map(([k, v]) => (
-                    <span key={k}> · <a href={safeHref309(v)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>{k} ↗</a><LinkHost392 url={v} /></span>))}
+                    <span key={k}> · <a href={safeHref309(v)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>{k}: {v} ↗</a><LinkHost392 url={v} /></span>))}{/* i402r50 social value was host-only */}
                   {full313?.bio ? <><br />{full313.bio}</> : null}
                   {u.appeal314 ? <><br />Appeal: {u.appeal314}</> : null}
                   {full313 ? <><br />Followers: {full313.followers}</> : null}
@@ -4526,9 +4612,11 @@ export default function P() {
                   <span className="badge">Wallet changed {ageText324(coolingOf324(u.uid).ageMs)}</span>}
                 <span className={`badge ${u.publicVisible ? "green" : "gray"}`}>{u.publicVisible ? "✔ public" : "🗄 hidden"}</span>
                 <div className="adm308-muted">{u.username ? "@" + u.username : "no username"} · {u.category} · {u.location} · {u.platforms.join(", ")}
+                  {u.verificationStatus ? <><br />Verification: {u.verificationStatus}</> : null}{/* i402r48 was searchable, badge only */}
+                  <br />Followers {u.followers || "—"} · Reserved {u.payoutReservedCents234 != null ? money308(u.payoutReservedCents234) : "unknown"}{/* i402r49 followers/reserved were confirm-only; unknown never $0 */}
                   {u.bio ? <><br />{u.bio}</> : null}
                   {Object.entries(u.socials).filter(([, v]) => v).map(([k, v]) => (
-                    <span key={k}> · <a href={safeHref309(v)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>{k} ↗</a><LinkHost392 url={v} /></span>))}
+                    <span key={k}> · <a href={safeHref309(v)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>{k}: {v} ↗</a><LinkHost392 url={v} /></span>))}{/* i402r50 social value was host-only */}
                 </div>
                 {(dupFlags341.get(u.uid) || []).map((f) => <span key={f} className="badge amber">{f}</span>)}
                 <span className="adm308-muted">{dupScope402(dupFlags341.get(u.uid) || [],
@@ -4551,7 +4639,7 @@ export default function P() {
                     if (reason341.length > 500) { await alert397("Reason over 500 characters — shorten it; nothing was saved. / কারণ ৫০০ অক্ষরের বেশি।"); return; }
                     if (!await confirm309(`⛔ Suspend ${u.name}?\n${line391}\nReason: ${reason341}\nThey cannot apply; profile hidden; earned money stays recorded. / Suspend করবেন?`)) return;
                     act("promoter.suspend", u.uid,
-                    () => setSuspendedAtomic368(u.uid, true, reason341), // i368 flag+unpublish+reason, one batch
+                    () => setSuspendedAtomic368(u.uid, true, reason341, !!u.suspended), // i402r39 CAS vs seen state, flag+unpublish+reason in one tx
                     { uid: u.uid, icon: "⛔", text: "Your promoter account has been suspended. You cannot apply to new campaigns right now. Contact support if you think this is a mistake.", href: "/dashboard/support" },
                     `${line391} · ${reason341}`); }}>⛔ Suspend</button>}
                   {u.suspended && u.uid !== user?.uid && <button className="btn btn-lime" disabled={!!busy} onClick={async () => {
@@ -4559,7 +4647,7 @@ export default function P() {
                     try { line391 = targetLine391(await fetchReportTarget391("promoter", u.uid)); } catch {}
                     if (!await confirm309(`Unsuspend ${u.name}?\n${line391}\nThey can apply to campaigns again. Their profile stays hidden until you show it publicly. / Unsuspend করবেন?`)) return;
                     act("promoter.unsuspend", u.uid,
-                    () => setSuspendedAtomic368(u.uid, false), // i368 clears stale suspend reason
+                    () => setSuspendedAtomic368(u.uid, false, "", !!u.suspended), // i402r39 CAS vs seen state; clears stale suspend reason
                     { uid: u.uid, icon: "✔", text: "Your suspension has been lifted. You can apply to campaigns again.", href: "/dashboard/campaigns" },
                     line391); }}>✔ Unsuspend</button>}
                   {!u.verified && u.uid !== user?.uid && <button className="btn btn-lime" disabled={!!busy || u.suspended} title={u.suspended ? "Suspended — unsuspend first / Suspended — আগে unsuspend করুন" : undefined} onClick={async () => { if (!await confirm309(`✔ Verify ${u.name}${u.username ? " @" + u.username : ""}?\n${u.category} · ${u.location} · ${u.platforms.join(", ")} · followers ${u.followers}\nReserved ${u.payoutReservedCents234 != null ? money308(u.payoutReservedCents234) : "unknown"} · Verified badge only — profile stays ${u.publicVisible ? "public" : "hidden"} until shown.\n${dupConfirm402r13(u.uid)}\n/ Verify করবেন?`)) return; act("verify.approve", u.uid,
@@ -4613,26 +4701,26 @@ export default function P() {
                     {adm?.strikes341 ? <> · ⚠️ Strikes {adm.strikes341}</> : null}
                     {adm?.lastWarning341 ? <><br />⚠️ {adm.lastWarning341}</> : null}
                     {adm?.suspendReason341 ? <><br />⛔ {adm.suspendReason341}</> : null}
-                    {adm?.payoutHold343 ? <><br />❄ Payout hold ON{adm.holdAt391 ? ` · ${adm.holdAt391.slice(0, 10)}` : ""}{adm.holdReason391 ? ` · ${adm.holdReason391}` : ""}</> : null}
+                    {adm?.payoutHold343 ? <><br />❄ Payout hold ON{adm.holdAt391 ? ` · ${dateDhaka380(adm.holdAt391)}` : ""}{adm.holdReason391 ? ` · ${adm.holdReason391}` : ""}</> : null}
                     {adm?.lastStrikeChange391 ? <><br />⚠️ {adm.lastStrikeChange391}</> : null}
-                    <br />{adm?.ownershipVerified341 ? `✔ Channel ownership${adm.ownershipChannel402 ? ` · ${adm.ownershipChannel402}` : " (channel not recorded — re-verify)"}${adm.ownershipAt402 ? ` · ${adm.ownershipAt402.slice(0, 10)}` : ""}` : adm?.ownershipCode341 ? `Ownership code: ${adm.ownershipCode341}` : "Channel ownership: —"}
+                    <br />{adm?.ownershipVerified341 ? `✔ Channel ownership${adm.ownershipChannel402 ? ` · ${adm.ownershipChannel402}` : " (channel not recorded — re-verify)"}${adm.ownershipAt402 ? ` · ${dateDhaka380(adm.ownershipAt402)}` : ""}` : adm?.ownershipCode341 ? `Ownership code: ${adm.ownershipCode341}` : "Channel ownership: —"}
                     <div className="adm308-acts">
                       {!adm?.ownershipVerified341 && <button className="btn btn-ghost" disabled={!!busy} onClick={async () => {
                         const code356 = adm?.ownershipCode341 || newOwnershipCode341(); // i356 code generated BEFORE notify
                         act("promoter.ownership-code", u.uid, async () => {
-                        await setPromoterAdmin341(u.uid, { ownershipCode341: code356, ownershipVerified341: false });
+                        await setPromoterAdmin341(u.uid, { ownershipCode341: code356, ownershipVerified341: false }, { exists: !!adm, verified: !!adm?.ownershipVerified341, code: adm?.ownershipCode341 || "", channel: adm?.ownershipChannel402 || "", at: adm?.ownershipAt402 || "" }); // i402r41 CAS vs seen ownership
                         await load360_341(u.uid); }, { uid: u.uid, icon: "🔑", text: `Channel ownership check: put this code in your channel bio/about, then tell Support: ${code356}`, href: "/dashboard/support" }); }}>🔑 Ownership code</button>}
                       {!adm?.ownershipVerified341 && adm?.ownershipCode341 && <button className="btn btn-ghost" disabled={!!busy} onClick={async () => {
                         if (!await confirm309(`New ownership code for ${u.name}? Old code ${adm.ownershipCode341} stops working. / নতুন code দেবেন? পুরনো code আর কাজ করবে না।`)) return;
                         const code385 = newOwnershipCode341();
                         act("promoter.ownership-code-rotate385", u.uid, async () => {
-                        await setPromoterAdmin341(u.uid, { ownershipCode341: code385, ownershipVerified341: false });
+                        await setPromoterAdmin341(u.uid, { ownershipCode341: code385, ownershipVerified341: false }, { exists: !!adm, verified: !!adm?.ownershipVerified341, code: adm?.ownershipCode341 || "", channel: adm?.ownershipChannel402 || "", at: adm?.ownershipAt402 || "" }); // i402r41 CAS vs seen ownership
                         await load360_341(u.uid); }, { uid: u.uid, icon: "🔑", text: `Channel ownership check: put this code in your channel bio/about, then tell Support: ${code385}`, href: "/dashboard/support" }); }}>↻ New code</button>}
                       {!adm?.ownershipVerified341 && adm?.ownershipCode341 && <button className="btn btn-lime" disabled={!!busy} onClick={async () => { if (!await confirm309(`Code ${adm.ownershipCode341} seen on ${u.name}'s channel?`)) return;
-                        act("promoter.ownership-verified", u.uid, async () => { await setPromoterAdmin341(u.uid, { ownershipVerified341: true, ownershipCode341: "", ownershipChannel402: Object.entries(u.socials).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(" · ").slice(0, 600), ownershipAt402: new Date().toISOString() }); await load360_341(u.uid); },
+                        act("promoter.ownership-verified", u.uid, async () => { await setPromoterAdmin341(u.uid, { ownershipVerified341: true, ownershipCode341: "", ownershipChannel402: Object.entries(u.socials).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(" · ").slice(0, 600), ownershipAt402: new Date().toISOString() }, { exists: !!adm, verified: !!adm?.ownershipVerified341, code: adm?.ownershipCode341 || "", channel: adm?.ownershipChannel402 || "", at: adm?.ownershipAt402 || "" }); await load360_341(u.uid); },
                         { uid: u.uid, icon: "✔", text: "Channel ownership verified ✔", href: "/dashboard/profile" }); }}>✔ Code seen</button>}
                       {adm?.ownershipVerified341 && <button className="btn adm329-danger" disabled={!!busy} onClick={async () => { if (!await confirm309(`⛔ Revoke channel ownership for ${u.name}?\nRecorded: ${adm.ownershipChannel402 || "—"}\nThey must redo the code check. / Ownership বাতিল করবেন?`)) return;
-                        act("promoter.ownership-revoked402", u.uid, async () => { await setPromoterAdmin341(u.uid, { ownershipVerified341: false, ownershipCode341: "", ownershipChannel402: "", ownershipAt402: "" }); await load360_341(u.uid); }); }}>⛔ Revoke ownership</button>}
+                        act("promoter.ownership-revoked402", u.uid, async () => { await setPromoterAdmin341(u.uid, { ownershipVerified341: false, ownershipCode341: "", ownershipChannel402: "", ownershipAt402: "" }, { exists: !!adm, verified: !!adm?.ownershipVerified341, code: adm?.ownershipCode341 || "", channel: adm?.ownershipChannel402 || "", at: adm?.ownershipAt402 || "" }); await load360_341(u.uid); }); }}>⛔ Revoke ownership</button>}
                       {isSelfTarget380(u.uid, (u as { email?: string }).email, user?.uid, user?.email)
                         ? <span className="badge">You / আপনি — warn/hold blocked</span>
                         : <><button className="btn btn-ghost" disabled={!!busy} onClick={async () => {
@@ -4641,7 +4729,7 @@ export default function P() {
                           const reason = (await prompt397(`Warning / সতর্কবার্তা — ${u.name} · strikes ${strikes391} → ${strikes391 + 1}\n${line391}`))?.trim(); if (!reason) return;
                           if (reason.length > 500) { await alert397("Warning over 500 characters — shorten it; nothing was saved or cut. / সতর্কবার্তা ৫০০ অক্ষরের বেশি।"); return; }
                           if (!await confirm309(`⚠️ Warn ${u.name}? Strikes ${strikes391} → ${strikes391 + 1}\n${line391}\nWarning sent: ${reason}\n/ Warn করবেন?`)) return;
-                          act("promoter.warn", u.uid, async () => { await warnPromoter379(u.uid, reason); await load360_341(u.uid); },
+                          act("promoter.warn", u.uid, async () => { await warnPromoter379(u.uid, reason, strikes391); await load360_341(u.uid); }, // i402r42 CAS vs seen strikes
                           { uid: u.uid, icon: "⚠️", text: `Warning (strike ${strikes391 + 1}): ${reason}`, href: "/dashboard/support" },
                           `strikes ${strikes391}→${strikes391 + 1} · ${line391} · ${reason}`); }}>⚠️ Warn</button>
                         {(adm?.strikes341 || 0) > 0 && <button className="btn btn-ghost" disabled={!!busy} onClick={async () => {
@@ -4649,7 +4737,7 @@ export default function P() {
                           const reason = (await prompt397(`Remove 1 strike — ${u.name} · strikes ${strikes391} → ${strikes391 - 1} — reason / কারণ`))?.trim(); if (!reason) return;
                           if (reason.length > 500) { await alert397("Reason over 500 characters — shorten it; nothing was saved. / কারণ ৫০০ অক্ষরের বেশি।"); return; }
                           if (!await confirm309(`Remove 1 strike from ${u.name}? Strikes ${strikes391} → ${strikes391 - 1}\nReason: ${reason}\n/ Strike সরাবেন?`)) return;
-                          act("promoter.strike-remove391", u.uid, async () => { await removeStrike391(u.uid, reason); await load360_341(u.uid); },
+                          act("promoter.strike-remove391", u.uid, async () => { await removeStrike391(u.uid, reason, strikes391); await load360_341(u.uid); }, // i402r42 CAS vs seen strikes
                           { uid: u.uid, icon: "✔", text: `One strike was removed (now ${strikes391 - 1}). Reason: ${reason}`, href: "/dashboard/support" },
                           `strikes ${strikes391}→${strikes391 - 1} · ${reason}`); }}>✔ Remove strike</button>}</>}
                       <button className="btn btn-ghost" disabled={!!busy} onClick={async () => act("promoter.ledger-sync353", u.uid, async () => {
@@ -4737,6 +4825,7 @@ export default function P() {
               <div className={`adm308-card ${item329 === d.uid ? "adm329-hit" : ""}`} id={`adm329-del-${d.uid}`} key={d.uid}>
                 <b>{users.find((u) => u.uid === d.uid)?.name || d.uid}</b>
                 {deletionResidual392(d.status) && <span className="badge amber">⚠️ status {d.status ? `"${d.status}"` : "missing"} / status নেই</span>}
+                {!deletionResidual392(d.status) && d.status && <span className="badge">Status: {d.status}</span>}{/* i402r49 normal status text was absent */}
                 <div className="adm308-muted">{d.reason} · {dateDhaka380(d.at)}<br />
                   Login deletion: Firebase Console → Authentication.
                   {ready369 && <><br />Available gross <b>{money308(avail369)}</b> · Reserved <b>{money308(reserved369)}</b>
@@ -4871,6 +4960,7 @@ Profile will be hidden. Login deletion stays in Firebase Console.`)) return;
                 </div>
                 {open384 && <>
                 <p style={{ lineHeight: 1.6 }}>{m.message}</p>
+                {m.senderUid && m.senderUid !== "guest" && <div className="adm308-muted">Sender: {m.senderUid}</div>}{/* i402r48 sender uid was searchable, guest badge only */}
                 <div className="adm308-acts">
                   {mailto390(m.email, m.topic) && <a className="btn btn-ghost" href={mailto390(m.email, m.topic)!}>Reply by email</a>}
                   {!mailto390(m.email, m.topic) && <span className="badge amber">⚠️ No valid email{m.email ? `: ${m.email}` : ""} / বৈধ ইমেইল নেই</span>}
@@ -4949,11 +5039,11 @@ Profile will be hidden. Login deletion stays in Firebase Console.`)) return;
                   {" "}· Campaign: <b>{o319?.campaignTitle || campOf360(o319?.campaignId)?.title || "—"}</b>
                   {o319 ? <> · Remaining: <b>{money308(Math.max(0, cents319 - (o319.paidCents311 || 0)))}</b></> : null}
                   <br />Order {d.orderId.slice(0, 12)} · {d.detail}
-                  {d.evidenceLink ? <> · <a href={safeHref309(d.evidenceLink)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>evidence ↗</a></> : null}</div>
+                  {d.evidenceLink ? <> · <a href={safeHref309(d.evidenceLink)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>evidence: {d.evidenceLink} ↗</a><LinkHost392 url={d.evidenceLink} /></> : null}{/* i402r52 evidence was label-only, no host chip */}</div>
                 <div className="adm308-muted" style={{ marginTop: 6 }}>
                   {o319 ? <>Order state: <b>{o319.status}</b> · {moneyLine389}
                     {" "}· Proof: {proof319
-                      ? <a href={safeHref309(o319.proof?.liveLink || o319.proofLink)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>submitted ↗</a>
+                      ? <><a href={safeHref309((o319.proofLink || o319.proof?.liveLink || "").trim())} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>submitted: {(o319.proofLink || o319.proof?.liveLink || "").trim()} ↗</a><LinkHost392 url={(o319.proofLink || o319.proof?.liveLink || "").trim()} /></>
                       : stampOnly402r13
                         ? <b>⚠️ approval stamp only, no proof link — override reason required to release</b>
                         : <b>none submitted</b>}
@@ -5033,8 +5123,8 @@ Profile will be hidden. Login deletion stays in Firebase Console.`)) return;
                 <b>{r.reason}</b> <SB329 status={r.status} /><ItemLink329 id={r.id} />
                 {["open", "under-review"].includes(r.status) && <> <AgeChip339 kind="report" createdAt={r.createdAt} /></>}
                 <div className="adm308-muted">{r.id} · {r.targetType}: {r.targetName || r.targetId} · {r.detail}{r.createdAt ? ` · ${dateDhaka380(r.createdAt)}` : " · no date / তারিখ নেই"}
-                  {r.evidenceLink ? <> · <a href={safeHref309(r.evidenceLink)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>evidence ↗</a></> : null}
-                  {r.blockRequested ? " · block requested" : ""}{r.freezeRequested ? " · ❄ freeze requested" : ""}{r.urgency && r.urgency !== "normal" ? ` · ⚠️ ${r.urgency}` : ""}{r.contact ? ` · contact: ${r.contact}` : ""}</div>
+                  {r.evidenceLink ? <> · <a href={safeHref309(r.evidenceLink)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>evidence: {r.evidenceLink} ↗</a><LinkHost392 url={r.evidenceLink} /></> : null}{/* i402r52 evidence was label-only, no host chip */}
+                  {r.blockRequested ? " · block requested" : ""}{r.freezeRequested ? " · ❄ freeze requested" : ""}{r.urgency && r.urgency !== "normal" ? ` · ⚠️ ${r.urgency}` : ""}{r.contact ? ` · contact: ${r.contact}` : ""}{r.reporterUid ? ` · Reporter: ${r.reporterUid}` : ""}</div>{/* i402r48 reporter was searchable but invisible */}
                 {(() => { const t391 = repTarget391[r.id]; return <>
                   {t391 && t391 !== "loading" && t391 !== "error" &&
                     <div className="adm308-muted">🎯 {targetLine391(t391)}</div>}
@@ -5061,7 +5151,11 @@ Profile will be hidden. Login deletion stays in Firebase Console.`)) return;
                             `payout-hold ${t391.name} · ${targetLine391(t391)} · ${r.reason}`); }}>❄ Payout hold target</button>}
                       {t391.kind === "campaign" && t391.status === "live" &&
                         <button className="btn adm329-danger" disabled={!!busy} onClick={async () => {
-                          if (!await confirm309(`⏸ Pause campaign "${t391.name}" + mark action-taken?\n${targetLine391(t391)}\nReport: ${r.reason}\nNew applications stop; unpaid orders stay payable. / Pause করবেন?`)) return;
+                          const wait402r34 = await fetchCampaignWaitingCount402r34(t391.id); // i402r34 exact, unknown never 0
+                          const waitLine402r34 = wait402r34 === null
+                            ? "waiting applications unknown (exact count unavailable — not 0) / waiting-এর সঠিক হিসাব পাওয়া যায়নি"
+                            : `waiting applications ${wait402r34} exact (server count)`;
+                          if (!await confirm309(`⏸ Pause campaign "${t391.name}" + mark action-taken?\n${targetLine391(t391)} · ${waitLine402r34}\nReport: ${r.reason}\nNew applications stop; unpaid orders stay payable. Waiting applications are NOT auto-rejected or notified. / Pause করবেন? waiting application auto-reject/notify হবে না।`)) return;
                           act("report.pause-campaign391", r.id, async () => { await executeReportAction391(r.id, "pause-campaign", "", { uid: t391.uid, kind: t391.kind, id: t391.id }); },
                             undefined, `pause ${t391.name} · ${targetLine391(t391)} · ${r.reason}`); }}>⏸ Pause campaign</button>}
                     </>}
@@ -5315,7 +5409,7 @@ Profile will be hidden. Login deletion stays in Firebase Console.`)) return;
               <div className={`adm308-card ${item329 === e.id ? "adm329-hit" : ""}`} id={`adm329-audit-${e.id}`} key={e.id}>
                 <b>{e.action}</b> · {e.target}{e.detail ? ` · ${e.detail}` : ""}
                 {e.remoteOk362 === false && <span className="badge red">⚠️ local only — remote audit save failed / শুধু local</span>}
-                <div className="adm308-muted">{e.actor} · {e.when ? new Date(e.when).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" }) + " (Asia/Dhaka)" : ""}</div>
+                <div className="adm308-muted">{e.actor} · {e.when ? dateTimeDhaka380(e.when) : ""}</div>
               </div>
             ))}
             {pageMeta329["audit log"]?.partial398 &&
