@@ -1519,7 +1519,7 @@ ok("profile73 ajgubi sections promoter only (75 exact) i146 owner simple superse
  const i18n=rd("src/lib/i18n.tsx"), css=rd("src/app/globals.css"), dash=rd("src/components/dash.tsx");
  ok("i99 browse not-selected strict no chips", /not selected/.test(br) && /normStatus98/.test(br) && !/chips99/.test(br));
  ok("i99 applications held active only loading withdraw guard", /approved119/.test(ap) && /live && real === null \? "…"/.test(ap) && /failed withdraw/.test(ap));
- ok("i99 orders q all buckets sums loading https proof need99", /q\.trim\(\) \? true : bucket/.test(or) && /needAction99/.test(or) && /need338/.test(or)); // i402 multi-link proof moved https validation to store
+ ok("i99 orders q all buckets sums loading https proof need99", /q\.trim\(\) \? true : bucket/.test(or) && /needAction99/.test(or) && /httpsOnly100/.test(or) && /i402r38 https proof canonical/.test(R340("src/lib/store.ts"))); // i402r38 multi-link parser+store https-canonical replaces literal https: in orders page; http regression fixed in store normalize
  ok("i99 earnings retry guard loading i148 owner simple superseded", true); // i148 removed UI owner order
  ok("i99 followers race dirty i145 i146 owner simple superseded", true); // i146 removed UI owner order
  ok("i99 settings save fail honest i149 autosave-revert superseded", /saveFail149/.test(st));
@@ -1623,7 +1623,7 @@ ok("profile73 ajgubi sections promoter only (75 exact) i146 owner simple superse
  const i18n=rd("src/lib/i18n.tsx"), css=rd("src/app/globals.css"), dash=rd("src/components/dash.tsx");
  ok("i106 stale fetch guards", /alive106/.test(br) && /alive106/.test(ap) && /alive106/.test(or) && /alive106/.test(ea) && /alive106/.test(pf));
  ok("i106 applications views withdraw", /huge views never render Infinity/.test(ap) && /rows106/.test(ap));
- ok("i106 orders proof single send clear", /if \(sending98\) return/.test(or) && /clear106/.test(or)); // i402 multi-link single-send guard
+ ok("i106 orders proof single send clear", /if \(sending98\) return;/.test(or) && /disabled=\{!!sending98\}/.test(or) && /clear106/.test(or)); // i402r38 comment dropped in 44d4ebd multi-link rewrite, guard code intact — assert code not comment
  ok("i106 profile followers cap i148 owner simple superseded", true); // i148 removed UI owner order
  ok("i106 settings method restores i149 wallet-row superseded", /walletDefault149/.test(st));
  ok("i106 drawer tab trap", /drawer Tab focus trap/.test(dash) && /els106/.test(dash));
@@ -3409,7 +3409,7 @@ ok("profile73 ajgubi sections promoter only (75 exact) i146 owner simple superse
  ok('i278 report urgency producer rules match target allowlist',store.includes('"urgent_money", "urgent_safety"')&&rules.includes("'normal', 'urgent_money', 'urgent_safety'")&&rules.includes("'promoter','campaign','order','other'")&&store.includes('legacy creator never stored'));
  ok('i278 claims promoter-only no brand pro held deposit',ops.includes('Verified promoter')&&ops.includes('Pending earnings')&&ops.includes('Counted views')&&ops.includes('Sample campaign / profile')&&!ops.includes('Brand verified')&&!ops.includes('claim: "Pro"')&&!ops.includes('Held payment'));
  ok('i278 launch funnel seo promoter truth panel spacing',ops18.includes('bKash, Nagad and Binance only')&&ops18.includes('first selected campaign application (promoter)')&&ops18.includes('no localised URLs or hreflang are claimed')&&!ops18.includes('first funded order (brand)')&&ops18c.includes('{" "}<span className="badge gray">'));
- ok('i278 robots report disallowed',robots.includes('"/report"')&&robots.includes('"/dashboard"')&&robots.includes('"/api/"')&&robots.includes('"/status"')&&!robots.includes('"/checkout"')); // i402 checkout route does not exist, removed from robots
+ ok('i278 robots report disallowed',robots.includes('"/report"')&&robots.includes('"/dashboard"')&&robots.includes('"/api/"')&&robots.includes('"/status"')&&!robots.includes('"/checkout"')&&checkoutLayout.includes('index: false')); // i402r38 eff93cb robots cleanup intentionally un-disallowed /checkout so crawlers read its noindex (claims/referral/offline precedent)
  ok('i278 provenance iteration local label',/ITERATION = \d+/.test(build)&&/local-\d+/.test(build));
  ok('i278 candidate manifest hash freeze owner-pending not-run',doc.includes('sha256')&&doc.includes('OWNER-PENDING')&&doc.includes('NOT RUN')&&doc.includes('NO-GO')&&!/\$\d+ minimum|\d+% fee|7.day|14.day/.test(doc));
  ok('i278 splash faq2 locks kept',home.includes('[1,2].map'));
@@ -4112,7 +4112,7 @@ ok("profile73 ajgubi sections promoter only (75 exact) i146 owner simple superse
  ok('i315 trust fields owner-blocked + stripped',rl315.includes('hasTrustFields')&&rl315.includes("'rating','jobs','followers','reach','avgViews'")&&st315.includes('stripTrust315'));
  ok('i315 username registry claim/release',rl315.includes('match /usernames/{username}')&&rl315.includes('ownsUsername')&&st315.includes('ownerWrite315')&&st315.includes('username-taken315')&&su315.includes('usernames'));
  ok('i315 draft campaigns admin-only + status-in query',rl315.includes("status in ['live','paused','completed','closed','expired']")&&st315.includes('where("status", "in"'));
- ok('i315 suspend enforcement + admin ui',rl315.includes('isSuspended')&&rl315.includes('suspended promoters cannot apply')&&st315.includes('setSuspended308')&&adm315.includes('promoter.suspend')&&adm315.includes('Suspended'));
+ ok('i315 suspend enforcement + admin ui',rl315.includes('isSuspended')&&rl315.includes('suspended promoters cannot apply')&&st315.includes('setSuspendedAtomic368')&&!st315.includes('export async function setSuspended308')&&adm315.includes('promoter.suspend')&&adm315.includes('Suspended'));
  ok('i315 provenance',/ITERATION = \d+/.test(bd315)&&/local-\d+/.test(bd315)); // i316 superseded label
 }
 { // i316 accessible spacing, footer wording, funded honesty, reserved parity
@@ -5018,7 +5018,7 @@ ok("i373 sw static network-first mime guard v14 tap polish", R340("public/sw.js"
    st379.includes('exact-multiple queue')&&st379.includes('PAYOUT_PENDING_VARIANTS379')
    &&st379.includes('"reportStatus", "usernames"')&&st379.includes('warnPromoter379')
    &&st379.includes('remoteOk362 === false')&&adm379.includes('admin.backup.detail379')
-   &&adm379.includes('warnPromoter379(u.uid, reason)'));
+   &&adm379.includes('warnPromoter379(u.uid, reason, strikes391)')); // i402r42 CAS arg
  ok('i379 funding validate-before-prompt + negative guard',adm379.includes('fundingSaveGuard379')&&adm379.includes('validate BEFORE the correction-reason prompt')&&adm379.includes('funded-negative-existing379')&&st379.includes('raw sum, never clamped'));
  const pure379 = st379.slice(st379.indexOf('export const centsOf250'), st379.indexOf('// i334-pure-end'))
    + st379.slice(st379.indexOf('export const SEED_MONEY_STATUSES379'), st379.indexOf('export async function seedProofRegistry377'));
@@ -5575,7 +5575,7 @@ ok("i373 sw static network-first mime guard v14 tap polish", R340("public/sw.js"
    st386.includes('campaignStatus386(camp.status, true) !== "live"')
    &&st386.includes('counter 0/missing used to SKIP the whole commitments')
    &&adm386.includes('Save campaign changes?')&&adm386.includes('applied ${appliedCount.get(editId)')
-   &&st386.includes('desc: m.desc, // i386 desc was dropped'));
+   &&st386.includes('desc: briefTextNorm402r50(m.desc), // i386 desc was dropped')); // i402r50 normalised form, same i386 intent
  const src386 = [
    st386.slice(st386.indexOf('export type OrderMoney311'), st386.indexOf('export function allocatePayout311')),
    st386.slice(st386.indexOf('// i250 shared ledger'), st386.indexOf('// i322-pure-end')),
@@ -6004,7 +6004,7 @@ ok("i373 sw static network-first mime guard v14 tap polish", R340("public/sw.js"
    && st392.includes('fetchDocsByIds329("payoutRequests", ids, 500)'));
  ok('i392 proof-link host shown, unsafe screenshot not auto-loaded',
    adm392.includes('<LinkHost392 url={proofUrl338}') /* i402r25 one truth */
-   && adm392.includes('imgTry402r19(o.proof.screenshotLink)') /* i402r19 warn guard inside imgTry */
+   && adm392.includes('imgTry402r19(shot402r52)') /* i402r19 warn guard inside imgTry; i402r53 trimmed shot */
    && adm392.includes('linkHost392(u).warn'));
  const src392 = st392.slice(st392.indexOf('// i392-pure-start'),
    st392.indexOf('// i392-pure-end'));
@@ -6887,7 +6887,7 @@ ok("i402 overnight support + notifications async account guard",
 ok("i402 overnight bell withdraw proof-submit async account guard",
   R340("src/components/notif73.tsx").includes("bell actions apply only to the account that started them")
   && R340("src/components/applications332.tsx").includes("withdraw result/error/marker never land in next account")
-  && R340("src/components/orders332.tsx").includes("uidRef402.current !== forUid402"));
+  && (R340("src/components/orders332.tsx").match(/uidRef402\.current !== forUid402/g)||[]).length>=2); // i402r38 comment dropped in 44d4ebd, uid guard code intact on catch+success paths — assert code not comment
 ok("i402 overnight creators save-alert + report receipt/lookup account guard",
   R340("src/app/creators/page.tsx").includes("save-alert result applies only to the account that started it")
   && R340("src/app/report/page.tsx").includes("report receipt applies only to the account that started it")
@@ -7142,6 +7142,939 @@ ok("i402 viewport-stability402 baseline kb detect hysteresis rotate reset flush 
   && R340("src/components/mascot.tsx").includes("baseH402") && R340("src/components/mascot.tsx").includes("kbOpen402")
   && R340("src/app/globals.css").includes("viewport-stability402")
   && R340("src/app/globals.css").includes("body.kb-closed402 .ifto58-page .mascot-chat.ifto206-full{bottom:calc(64px"));
+ok("i402r32 multi-link proof OrderDoc proofLinks type normalize legacy links402 fallback",
+  R340("src/lib/store.ts").includes("proofLinks?: ProofLink402[]")
+  && R340("src/lib/store.ts").includes("export type ProofLink402 = { url: string; platform: string; id: string; countedViews: number };")
+  && R340("src/lib/store.ts").includes("export const proofLinksOf402")
+  && R340("src/lib/store.ts").includes("proofLinks: proofLinksOf402(d)")
+  && R340("src/lib/store.ts").includes("(d.proof as Record<string, unknown>).links402")
+  && R340("src/app/dashboard/admin/page.tsx").includes("const proofLinks402 = o.proofLinks || [];"));
+ok("i402r32 multi-link proof max 20 cap store rules admin",
+  R340("src/lib/store.ts").includes("export const PROOF_LINKS_MAX402 = 20;")
+  && R340("src/lib/store.ts").includes("out.length >= PROOF_LINKS_MAX402")
+  && R340("src/lib/store.ts").includes("clean.proofLinks.length > PROOF_LINKS_MAX402")
+  && R340("firestore.rules").includes("request.resource.data.get('proofLinks', []).size() <= 20")
+  && R340("src/app/dashboard/admin/page.tsx").includes("/20 videos:"));
+ok("i402r32 multi-link proof append-only rules guard submitted links survive",
+  R340("firestore.rules").includes("i402 append-only: submitted links all survive, max 20")
+  && R340("firestore.rules").includes("request.resource.data.get('proofLinks', []).size() >= resource.data.get('proofLinks', []).size()")
+  && R340("firestore.rules").includes("request.resource.data.get('proofLinks', []).hasAll(resource.data.get('proofLinks', []))")
+  && R340("src/lib/store.ts").includes("const appendOnly402 = submitted402")
+  && R340("src/lib/store.ts").includes("existingLinks402.every((l) => nextLinks402!.some((n) => n.platform === l.platform && n.id === l.id))"));
+ok("i402r32 multi-link proof summed per-link views equals total store admin",
+  R340("src/lib/store.ts").includes("proofLinkViews402?: number[]; // i402 per-link counted, sum = views")
+  && R340("src/lib/store.ts").includes("i402 per-link counted views must sum to the total counted views.")
+  && R340("src/lib/store.ts").includes("perLink402.reduce((a, b) => a + b, 0) !== views")
+  && R340("src/lib/store.ts").includes('throw new Error("proof-link-views402")')
+  && R340("src/app/dashboard/admin/page.tsx").includes("i402 per-link counted views; total is always their sum.")
+  && R340("src/app/dashboard/admin/page.tsx").includes("perLink402.reduce<number>((a, v) => a + (v || 0), 0)")
+  && R340("src/app/dashboard/admin/page.tsx").includes("{ proofLinkViews402: proofLinks402.length ? perLink402.map((v) => v || 0) : undefined,"));
+ok("i402r32 multi-link proof deadline gate every link author checked registered",
+  R340("src/lib/store.ts").includes("i402 links until campaign deadline (snapshot, else campaign doc).")
+  && R340("src/lib/store.ts").includes("nextLinks402.length > existingLinks402.length")
+  && R340("src/lib/store.ts").includes('throw new Error("proof-deadline-passed402")')
+  && R340("src/lib/store.ts").includes("i402 every link author-checked")
+  && R340("src/lib/store.ts").includes("i402 every link registered")
+  && R340("src/lib/store.ts").includes("links402w.forEach((l, i402) => applyProofRegistry377("));
+ok("i402r34 campaign waiting exact server count canonical spellings chunked unknown never false zero",
+  R340("src/lib/store.ts").includes("export async function fetchCampaignWaitingCount402r34")
+  && R340("src/lib/store.ts").includes('fs.where("campaignId", "==", campaignId)')
+  && R340("src/lib/store.ts").includes('fs.where("status", "in", chunk402r34)')
+  && R340("src/lib/store.ts").includes('["applied", "pending", "shortlisted", "waiting", "new"]')
+  && R340("src/lib/store.ts").includes("counts402r34.some((n) => n === null)) return null")
+  && R340("src/lib/store.ts").includes("getCountFromServer"));
+ok("i402r34 close pause confirm exact waiting loaded kept amounts kept no auto reject notify",
+  (R340("src/app/dashboard/admin/page.tsx").match(/fetchCampaignWaitingCount402r34\(/g) || []).length >= 3
+  && R340("src/app/dashboard/admin/page.tsx").includes("waiting applications unknown (exact count unavailable — not 0)")
+  && R340("src/app/dashboard/admin/page.tsx").includes("exact (server count)")
+  && R340("src/app/dashboard/admin/page.tsx").includes("Waiting applications are NOT auto-rejected or notified")
+  && R340("src/app/dashboard/admin/page.tsx").includes("applied ${appliedCount.get(c.id) || 0} (loaded)"));
+ok("i402r34 triage application money labelled cap cap unknown enrichment failure not silent",
+  R340("src/lib/store.ts").includes('row.moneyNote402r34 = "cap unknown"')
+  && R340("src/lib/store.ts").includes('row.moneyNote402r34 = "cap"')
+  && R340("src/app/dashboard/admin/page.tsx").includes("<b>cap {money308(r.moneyCents)}</b>")
+  && R340("src/app/dashboard/admin/page.tsx").includes("cap unknown / cap জানা নেই"));
+ok("i402r34 tab rail under 480 min width max width chevron fits measure children fonts",
+  R340("src/app/dashboard/admin/page.tsx").includes(".adm308-tabwrap,.adm308-tabs{min-width:0;max-width:100%;box-sizing:border-box}")
+  && R340("src/app/dashboard/admin/page.tsx").includes("@media(max-width:479px)")
+  && R340("src/app/dashboard/admin/page.tsx").includes("n.scrollWidth <= n.clientWidth + 4")
+  && R340("src/app/dashboard/admin/page.tsx").includes('n.querySelectorAll(".adm308-tab")')
+  && R340("src/app/dashboard/admin/page.tsx").includes("document.fonts.ready.then(measure402r27)"));
+ok("i402r35 liability bdt kpi amount label explicit space joins verdict integrity cells",
+  R340("src/app/dashboard/admin/page.tsx").includes('money308(liab334.fundedRecordedCents) : "—"}</b>{" "}')
+  && R340("src/app/dashboard/admin/page.tsx").includes('money308(liabShow362.totalOwedCents) : "—"}</b>{" "}')
+  && R340("src/app/dashboard/admin/page.tsx").includes('money308(liabShow362.disputedCents) : "—"}</b>{" "}')
+  && R340("src/app/dashboard/admin/page.tsx").includes('x + r.bdtPaisa, 0), 0))}</b>{" "}')
+  && R340("src/app/dashboard/admin/page.tsx").includes('<span>Proof / প্রমাণ</span>{" "}')
+  && R340("src/app/dashboard/admin/page.tsx").includes('<span>Ledger held (anchor) / ledger held</span>{" "}')
+  && (R340("src/app/dashboard/admin/page.tsx").match(/i402r35/g) || []).length >= 4);
+ok("i402r35 sticky tabwrap opaque result banner focus clearance clears tab bar",
+  R340("src/app/dashboard/admin/page.tsx").includes(".adm308-tabwrap{position:sticky;top:calc(var(--adm371-hdr) + env(safe-area-inset-top));z-index:30;background:#faf9fc}")
+  && R340("src/app/dashboard/admin/page.tsx").includes('html[data-theme="dark"] .adm308-tabwrap{background:#12101f}')
+  && R340("src/app/dashboard/admin/page.tsx").includes(".adm371-result{position:sticky;top:calc(var(--adm371-hdr) + env(safe-area-inset-top) + 84px)")
+  && R340("src/app/dashboard/admin/page.tsx").includes(":not(.adm308-tab){scroll-margin-top:calc(var(--adm371-hdr) + env(safe-area-inset-top) + 84px)}"));
+ok("i402r36 correction replaces whole proofLinks set same-post any link",
+  R340("src/lib/store.ts").includes("i402r36 correction replaces the WHOLE link set")
+  && R340("src/lib/store.ts").includes("proofLinks: correctedLinks402r36")
+  && R340("src/lib/store.ts").includes("links402: correctedLinks402r36")
+  && R340("src/lib/store.ts").includes("i402r36 same-post check covers EVERY submitted link"));
+ok("i402r36 divergent truth link prepended judged everywhere",
+  R340("src/lib/store.ts").includes("i402r36 divergent truth")
+  && R340("src/lib/store.ts").includes("return [truth402r36, ...links402r36]"));
+ok("i402r36 seed dispute recount registry every link reads before writes",
+  R340("src/lib/store.ts").includes("i402r36 seed EVERY link")
+  && R340("src/lib/store.ts").includes("views377: r.views402r36")
+  && R340("src/lib/store.ts").includes("i402r36 dispute release registers/checks EVERY link")
+  && R340("src/lib/store.ts").includes("disputeRegSnaps402r36[i402r36]")
+  && R340("src/lib/store.ts").includes("i402r36 every link's registry entry moves")
+  && R340("src/lib/store.ts").includes("i402r36 ALL registry reads before ANY write"));
+ok("i402r36 recount per-link sum parity proportional rescale",
+  R340("src/lib/store.ts").includes("i402r36 recount keeps per-link truth")
+  && R340("src/lib/store.ts").includes("patch386.proofLinks = scaled402r36")
+  && R340("src/lib/store.ts").includes("drift402r36"));
+ok("i402r36 admin card all links platform views submitted worst author weak sum mismatch",
+  R340("src/app/dashboard/admin/page.tsx").includes("i402r36 author badge = WORST verdict across ALL links")
+  && R340("src/app/dashboard/admin/page.tsx").includes("Video {i402 + 1} {l.platform}")
+  && R340("src/app/dashboard/admin/page.tsx").includes("Submitted {dateTimeDhaka380(o.proofSubmittedAt402)}")
+  && R340("src/app/dashboard/admin/page.tsx").includes("linkSumMismatch402r36")
+  && R340("src/app/dashboard/admin/page.tsx").includes("weakLink402r36")
+  && R340("src/app/dashboard/admin/page.tsx").includes("all ${proofLinks402.length} videos opened"));
+ok("i402r37 R23 funding ref registry claim in funding tx scan kept legacy net",
+  R340("src/lib/store.ts").includes("fundingRefRegistry402r37")
+  && R340("src/lib/store.ts").includes("fundingRefClaimPlan402r37")
+  && R340("src/lib/store.ts").includes("fundingRefRegistryId402r37")
+  && R340("src/lib/store.ts").includes("fundingRefDup402r28")
+  && R340("src/lib/store.ts").includes('"fundingRefRegistry402r37", // i402r37 funding TxID claims in backup')
+  && !R340("src/lib/store.ts").includes('.delete(doc(db, "fundingRefRegistry402r37"')
+  && R340("src/app/dashboard/admin/page.tsx").includes("funding-ref-registry-collision402r37"));
+ok("i402r37 funding ref registry rules admin only delete denied takeover freed only",
+  R340("firestore.rules").includes("match /fundingRefRegistry402r37/{id}")
+  && R340("firestore.rules").includes("request.resource.data.refNorm402r37 == resource.data.refNorm402r37")
+  && R340("firestore.rules").includes("resource.data.netCents402r37 <= 0")
+  && R340("firestore.rules").includes("request.resource.data.netCents402r37 >= 1"));
+{ // i402r37 pure sims: claim plan create/block/takeover/release/correction
+ const st402r37 = R340("src/lib/store.ts");
+ const pure402r37 = st402r37.slice(st402r37.indexOf("export const centsOf250"),
+   st402r37.indexOf("// i334-pure-end"));
+ const js402r37 = ts.transpileModule(pure402r37,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r37 = join(root, ".selftest-i402r37.mjs");
+ writeFileSync(tmp402r37, js402r37);
+ try {
+  const m402r37 = await import(tmp402r37);
+  const plan402r37 = m402r37.fundingRefClaimPlan402r37;
+  const held402r37 = { campaignId: "stake", netCents: 400000, refNorm: "TXABC123" };
+  ok("i402r37 sim claim create absent positive none absent freed short ref",
+    plan402r37({ campaignId: "stake", appendedCents: 400000, netAfterCents: 400000, refNorm: "TXABC123", claim: null }).action402r37 === "create"
+    && plan402r37({ campaignId: "stake", appendedCents: -400000, netAfterCents: 0, refNorm: "TXABC123", claim: null }).action402r37 === "none"
+    && plan402r37({ campaignId: "stake", appendedCents: 100, netAfterCents: 100, refNorm: "AB", claim: null }).action402r37 === "none");
+  ok("i402r37 sim claim block other holder add correction down never trapped",
+    plan402r37({ campaignId: "xbet", appendedCents: 400000, netAfterCents: 400000, refNorm: "TXABC123", claim: held402r37 }).action402r37 === "block"
+    && plan402r37({ campaignId: "xbet", appendedCents: 400000, netAfterCents: 400000, refNorm: "TXABC123", claim: held402r37 }).netCents === 400000
+    && plan402r37({ campaignId: "xbet", appendedCents: -400000, netAfterCents: 0, refNorm: "TXABC123", claim: held402r37 }).action402r37 === "none");
+  ok("i402r37 sim claim own update release freed takeover collision fail closed",
+    plan402r37({ campaignId: "stake", appendedCents: -400000, netAfterCents: 0, refNorm: "TXABC123", claim: held402r37 }).action402r37 === "update"
+    && plan402r37({ campaignId: "stake", appendedCents: 0, netAfterCents: 400000, refNorm: "TXABC123", claim: held402r37 }).action402r37 === "none"
+    && plan402r37({ campaignId: "xbet", appendedCents: 400000, netAfterCents: 400000, refNorm: "TXABC123", claim: { campaignId: "stake", netCents: 0, refNorm: "TXABC123" } }).action402r37 === "takeover"
+    && plan402r37({ campaignId: "xbet", appendedCents: 400000, netAfterCents: 400000, refNorm: "TXABC123", claim: { campaignId: "stake", netCents: 5, refNorm: "OTHER999" } }).action402r37 === "collision"
+    && m402r37.fundingRefRegistryId402r37("TXABC123") === m402r37.fundingRefRegistryId402r37(m402r37.fundingRefNorm402r28("tx-abc 123"))
+    && m402r37.fundingRefRegistryId402r37("TXABC123").startsWith("fr-"));
+ } finally { unlinkSync(tmp402r37); }
+}
+ok("i402r39 suspend CAS tx no blind batch zombie creators conditional",
+  R340("src/lib/store.ts").includes("suspendPlan402r39(uSnap.exists()")
+  && R340("src/lib/store.ts").includes('throw new Error("suspend-changed402r39")')
+  && R340("src/lib/store.ts").includes('throw new Error("suspend-target-missing402r39")')
+  && R340("src/lib/store.ts").includes("if (suspended && cSnap.exists())")
+  && !R340("src/lib/store.ts").includes("b368.set(doc(db, \"users\"")
+  && !R340("src/lib/store.ts").includes("b368.set(doc(db, \"creators\""));
+ok("i402r39 admin suspend call sites pass seen state errors EN BN",
+  R340("src/app/dashboard/admin/page.tsx").includes("setSuspendedAtomic368(u.uid, true, reason341, !!u.suspended)")
+  && R340("src/app/dashboard/admin/page.tsx").includes('setSuspendedAtomic368(u.uid, false, "", !!u.suspended)')
+  && R340("src/app/dashboard/admin/page.tsx").includes('"suspend-changed402r39"')
+  && R340("src/app/dashboard/admin/page.tsx").includes('"suspend-target-missing402r39"'));
+ok("i402r39 report suspend requires real users doc no zombie",
+  R340("src/lib/store.ts").includes("i402r39 report suspend needs the real users doc")
+  && R340("src/lib/store.ts").includes("else if (uSnap.data().suspended === true)"));
+{ // i402r39 pure sims: suspend CAS apply/conflict/missing
+ const st402r39 = R340("src/lib/store.ts");
+ const pure402r39 = st402r39.slice(st402r39.indexOf("// i402r39-pure-start"),
+   st402r39.indexOf("// i402r39-pure-end"));
+ const js402r39 = ts.transpileModule(pure402r39,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r39 = join(root, ".selftest-i402r39.mjs");
+ writeFileSync(tmp402r39, js402r39);
+ try {
+  const m402r39 = await import(tmp402r39);
+  const plan402r39 = m402r39.suspendPlan402r39;
+  ok("i402r39 sim suspend plan apply conflict stale both ways missing legacy",
+    plan402r39(true, false, false) === "apply"
+    && plan402r39(true, true, true) === "apply"
+    && plan402r39(true, true, false) === "conflict"
+    && plan402r39(true, false, true) === "conflict"
+    && plan402r39(false, undefined, false) === "missing"
+    && plan402r39(false, true, true) === "missing"
+    && plan402r39(true, undefined, false) === "apply"
+    && plan402r39(true, "yes", false) === "apply");
+ } finally { unlinkSync(tmp402r39); }
+}
+ok("i402r40 public-visible no zombie recreate mirror conditional dead blind suspend gone",
+  R340("src/lib/store.ts").includes("publicVisiblePlan402r40(snap.exists(), uSnap315.exists())")
+  && R340("src/lib/store.ts").includes('throw new Error("public-target-missing402r40")')
+  && R340("src/lib/store.ts").includes('if (plan402r40 === "apply-both")')
+  && !R340("src/lib/store.ts").includes('tx.set(doc(db, "creators", uid), { publicVisible: visible }')
+  && !R340("src/lib/store.ts").includes('tx.set(doc(db, "users", uid), { publicVisible: visible }')
+  && !R340("src/lib/store.ts").includes("export async function setSuspended308")
+  && !R340("src/lib/store.ts").includes("b315.set(")
+  && R340("src/app/dashboard/admin/page.tsx").includes('"public-target-missing402r40"'));
+{ // i402r40 pure sims: public-visible plan
+ const st402r40 = R340("src/lib/store.ts");
+ const pure402r40 = st402r40.slice(st402r40.indexOf("// i402r40-pure-start"),
+   st402r40.indexOf("// i402r40-pure-end"));
+ const js402r40 = ts.transpileModule(pure402r40,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r40 = join(root, ".selftest-i402r40.mjs");
+ writeFileSync(tmp402r40, js402r40);
+ try {
+  const m402r40 = await import(tmp402r40);
+  const plan402r40 = m402r40.publicVisiblePlan402r40;
+  ok("i402r40 sim public plan both creators-only missing never recreate",
+    plan402r40(true, true) === "apply-both"
+    && plan402r40(true, false) === "apply-creators"
+    && plan402r40(false, true) === "missing"
+    && plan402r40(false, false) === "missing");
+ } finally { unlinkSync(tmp402r40); }
+}
+ok("i402r41 ownership CAS tx no blind setDoc zombie update-only ownership-fields-only",
+  R340("src/lib/store.ts").includes("ownershipPlan402r41(snap402r41.exists()")
+  && R340("src/lib/store.ts").includes('throw new Error("ownership-changed402r41")')
+  && R340("src/lib/store.ts").includes('throw new Error("ownership-target-missing402r41")')
+  && R340("src/lib/store.ts").includes('throw new Error("ownership-patch-invalid402r41")')
+  && R340("src/lib/store.ts").includes("tx.update(ref402r41, { ...patch")
+  && !R340("src/lib/store.ts").includes("setDoc(doc(db, \"promoterAdmin341\""));
+ok("i402r41 admin ownership call sites pass seen state errors EN BN",
+  (R340("src/app/dashboard/admin/page.tsx").match(/exists: !!adm, verified: !!adm\?\.ownershipVerified341/g) || []).length === 4
+  && R340("src/app/dashboard/admin/page.tsx").includes('"ownership-changed402r41"')
+  && R340("src/app/dashboard/admin/page.tsx").includes('"ownership-target-missing402r41"')
+  && R340("src/app/dashboard/admin/page.tsx").includes('"ownership-patch-invalid402r41"'));
+{ // i402r41 pure sims: ownership CAS plan
+ const st402r41 = R340("src/lib/store.ts");
+ const pure402r41 = st402r41.slice(st402r41.indexOf("// i402r41-pure-start"),
+   st402r41.indexOf("// i402r41-pure-end"));
+ const js402r41 = ts.transpileModule(pure402r41,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r41 = join(root, ".selftest-i402r41.mjs");
+ writeFileSync(tmp402r41, js402r41);
+ try {
+  const m402r41 = await import(tmp402r41);
+  const plan402r41 = m402r41.ownershipPlan402r41;
+  const none402r41 = { exists: false, verified: false, code: "", channel: "", at: "" };
+  const coded402r41 = { exists: true, verified: false, code: "IFT-AAAA1111", channel: "", at: "" };
+  const verified402r41 = { exists: true, verified: true, code: "", channel: "youtube: x", at: "2026-12-19T00:00:00.000Z" };
+  ok("i402r41 sim ownership first-code create verify revoke apply exact seen",
+    plan402r41(false, null, none402r41, true) === "create"
+    && plan402r41(true, { verified: false, code: "IFT-AAAA1111", channel: "", at: "" }, coded402r41, false) === "apply"
+    && plan402r41(true, { verified: true, code: "", channel: "youtube: x", at: "2026-12-19T00:00:00.000Z" }, verified402r41, false) === "apply");
+  ok("i402r41 sim ownership stale reverify rotated-code unverify rerevoke conflict",
+    plan402r41(true, { verified: false, code: "", channel: "", at: "" }, coded402r41, false) === "conflict"
+    && plan402r41(true, { verified: false, code: "IFT-BBBB2222", channel: "", at: "" }, coded402r41, false) === "conflict"
+    && plan402r41(true, { verified: true, code: "", channel: "youtube: x", at: "2026-12-19T00:00:00.000Z" }, coded402r41, true) === "conflict"
+    && plan402r41(true, { verified: true, code: "", channel: "youtube: y", at: "2026-12-19T01:00:00.000Z" }, verified402r41, false) === "conflict"
+    && plan402r41(true, { verified: false, code: "IFT-AAAA1111", channel: "", at: "" }, none402r41, true) === "conflict");
+  ok("i402r41 sim ownership missing never zombie verify revoke rotate deleted",
+    plan402r41(false, null, coded402r41, false) === "missing"
+    && plan402r41(false, null, verified402r41, false) === "missing"
+    && plan402r41(false, null, coded402r41, true) === "missing"
+    && plan402r41(false, null, none402r41, false) === "missing"
+    && plan402r41(true, {}, { exists: true, verified: false, code: "", channel: "", at: "" }, true) === "apply");
+ } finally { unlinkSync(tmp402r41); }
+}
+ok("i402r42 warn strike hold users-gate CAS no zombie set-merge",
+  R340("src/lib/store.ts").includes("promoterAdminPlan402r42(uSnap402r42.exists()")
+  && (R340("src/lib/store.ts").match(/promoter-target-missing402r42/g) || []).length >= 4
+  && R340("src/lib/store.ts").includes('throw new Error("strike-changed402r42")')
+  && R340("src/lib/store.ts").includes("if (gate402r42 === \"create\") tx.set(ref379, patch402r42)")
+  && R340("src/lib/store.ts").includes("else tx.update(ref, patch402r42)")
+  && !R340("src/lib/store.ts").includes("tx.set(ref379, { uid")
+  && !R340("src/lib/store.ts").includes("tx.set(ref, { uid, strikes341")
+  && !R340("src/lib/store.ts").includes("tx.set(ref, { uid, payoutHold343"));
+ok("i402r42 report hold users gate suspend reason explicit create update",
+  R340("src/lib/store.ts").includes("i402r42 same gate as report suspend")
+  && R340("src/lib/store.ts").includes("i402r42 suspend-reason was never")
+  && R340("src/lib/store.ts").includes("if (aSnap402r42.exists()) tx.update(aRef402r42, reasonPatch402r42)")
+  && !R340("src/lib/store.ts").includes('tx.set(doc(db, "promoterAdmin341", uid),'));
+ok("i402r42 admin strike call sites pass seen count errors EN BN",
+  R340("src/app/dashboard/admin/page.tsx").includes("warnPromoter379(u.uid, reason, strikes391)")
+  && R340("src/app/dashboard/admin/page.tsx").includes("removeStrike391(u.uid, reason, strikes391)")
+  && R340("src/app/dashboard/admin/page.tsx").includes('"promoter-target-missing402r42"')
+  && R340("src/app/dashboard/admin/page.tsx").includes('"strike-changed402r42"'));
+{ // i402r42 pure sims: promoterAdmin target/CAS plan
+ const st402r42 = R340("src/lib/store.ts");
+ const pure402r42 = st402r42.slice(st402r42.indexOf("// i402r42-pure-start"),
+   st402r42.indexOf("// i402r42-pure-end"));
+ const js402r42 = ts.transpileModule(pure402r42,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r42 = join(root, ".selftest-i402r42.mjs");
+ writeFileSync(tmp402r42, js402r42);
+ try {
+  const m402r42 = await import(tmp402r42);
+  const plan402r42 = m402r42.promoterAdminPlan402r42;
+  ok("i402r42 sim existing promoter first admin doc create seen exact apply",
+    plan402r42(true, false, 0, 0) === "create"
+    && plan402r42(true, false, false, false) === "create"
+    && plan402r42(true, true, 2, 2) === "apply"
+    && plan402r42(true, true, true, true) === "apply");
+  ok("i402r42 sim deleted promoter missing never zombie orphan blocked",
+    plan402r42(false, false, 0, 0) === "missing"
+    && plan402r42(false, false, false, false) === "missing"
+    && plan402r42(false, true, 3, 3) === "missing"
+    && plan402r42(false, true, true, true) === "missing");
+  ok("i402r42 sim stale strike hold conflict fresh opposite protected",
+    plan402r42(true, true, 3, 2) === "conflict"
+    && plan402r42(true, true, 1, 2) === "conflict"
+    && plan402r42(true, false, 0, 2) === "conflict"
+    && plan402r42(true, true, true, false) === "conflict"
+    && plan402r42(true, true, false, true) === "conflict");
+ } finally { unlinkSync(tmp402r42); }
+}
+{ // i402r43 counter/creators mirrors update-only, no zombie docs
+ const st402r43 = R340("src/lib/store.ts");
+ ok("i402r43 deletion creators mirror update only never zombie",
+   st402r43.includes("cSnap402r43.exists()")
+   && st402r43.includes("i402r43 never recreate")
+   && !st402r43.includes('tx.set(fs390.doc(db, "creators", uid),'));
+ ok("i402r43 pay counter seed users exists gate update only",
+   st402r43.includes("uSnap324.exists()) // i324 legacy counter seeded exact; i402r43")
+   && !st402r43.includes('tx.set(doc(db, "users", owner), { payoutReservedCents234'));
+ ok("i402r43 mark failed counter users exists gate update only",
+   st402r43.includes("uSnap402r43?.exists()")
+   && !st402r43.includes("tx.set(uRef, { payoutReservedCents234: heldAfter324 }"));
+}
+{ // i402r44 adminNotes note CAS + capped history, no blind overwrite
+ const st402r44 = R340("src/lib/store.ts");
+ const pg402r44 = R340("src/app/dashboard/admin/page.tsx");
+ const rl402r44 = R340("firestore.rules");
+ ok("i402r44 note read in tx CAS conflict no blind set-merge",
+   st402r44.includes('const noteSnap402r44 = await tx.get(doc(db, "adminNotes", order.id))')
+   && st402r44.includes('throw new Error("admin-note-changed402r44")')
+   && st402r44.includes('else if (notePlan402r44 === "apply")')
+   && st402r44.includes('tx.update(doc(db, "adminNotes", order.id),')
+   && !st402r44.includes('{ merge: true });\n  }), 8000);\n  try { await run319(true);'));
+ ok("i402r44 admin call sites pass seen note errors EN BN history shown",
+   (pg402r44.match(/expectedNote402r44: o\.adminNote319/g) || []).length === 2
+   && pg402r44.includes('"admin-note-changed402r44"')
+   && pg402r44.includes("Note history ({o.adminNoteHistory402r44.length})"));
+ ok("i402r44 rules allow capped history admin only",
+   rl402r44.includes("'noteHistory402r44'")
+   && rl402r44.includes("get('noteHistory402r44', []).size() <= 20"));
+ const pure402r44 = st402r44.slice(st402r44.indexOf("// i402r44-pure-start"),
+   st402r44.indexOf("// i402r44-pure-end"));
+ const js402r44 = ts.transpileModule(pure402r44,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r44 = join(root, ".selftest-i402r44.mjs");
+ writeFileSync(tmp402r44, js402r44);
+ try {
+  const m402r44 = await import(tmp402r44);
+  const plan402r44 = m402r44.adminNotePlan402r44;
+  const hist402r44 = m402r44.adminNoteHistory402r44;
+  const e402r44 = (note) => ({ note, at: "2026-12-19T00:00:00.000Z",
+    views: 100, amountCents: 500, approve: true });
+  ok("i402r44 sim first note create seen exact apply unknown seen appends",
+    plan402r44(true, false, "", "", "n1") === "create"
+    && plan402r44(true, true, "n1", "n1", "n2") === "apply"
+    && plan402r44(true, true, "n1", undefined, "n2") === "apply"
+    && plan402r44(true, false, "", undefined, "n1") === "create");
+  ok("i402r44 sim stale tab conflict newer note protected both ways",
+    plan402r44(true, true, "newer", "seen-old", "stale-write") === "conflict"
+    && plan402r44(true, true, "created-elsewhere", "", "stale-write") === "conflict"
+    && plan402r44(true, false, "", "seen-note", "stale-write") === "conflict");
+  ok("i402r44 sim identical retry noop deleted order missing never zombie",
+    plan402r44(true, true, "same", "older-seen", "same") === "noop"
+    && plan402r44(false, false, "", "", "n1") === "missing"
+    && plan402r44(false, true, "n1", "n1", "n2") === "missing");
+  const h1_402r44 = hist402r44([], "legacy-note", e402r44("n2"));
+  const h2_402r44 = hist402r44(h1_402r44, "n2", e402r44("n3"));
+  const hCap402r44 = hist402r44(
+    Array.from({ length: 25 }, (_, i) => e402r44("old" + i)), "old24", e402r44("new"));
+  ok("i402r44 sim history preserves legacy and prior capped at 20",
+    h1_402r44.length === 2 && h1_402r44[0].note === "legacy-note"
+    && h1_402r44[0].views === -1 && h1_402r44[0].amountCents === -1
+    && h2_402r44.map((x) => x.note).join(",") === "legacy-note,n2,n3"
+    && hCap402r44.length === 20
+    && hCap402r44[hCap402r44.length - 1].note === "new"
+    && hist402r44([{ note: "x".repeat(900), at: 5, views: "bad" }], "", e402r44("n")).length === 2);
+ } finally { unlinkSync(tmp402r44); }
+}
+{ // i402r45 dispute/revision preserve prior order.adminNote
+ const st402r45 = R340("src/lib/store.ts");
+ const pg402r45 = R340("src/app/dashboard/admin/page.tsx");
+ ok("i402r45 both adminNote writers preserve prior in same tx",
+   (st402r45.match(/readOrderAdminNotePreserve402r45\(tx as never/g) || []).length === 2
+   && (st402r45.match(/preserveWrite402r45\?\.\(\); \/\/ i402r45/g) || []).length === 2
+   && st402r45.includes("adminNote: outcomeNote402r45"));
+ ok("i402r45 preserve never writes current internal note on apply",
+   st402r45.includes('countedViewsNote319: "", noteHistory402r44: history402r45')
+   && st402r45.includes(": () => tx.update(ref402r45 as never, { orderId,\n        noteHistory402r44: history402r45,")
+   && (st402r45.match(/countedViewsNote319:/g) || []).length === 3); // r44 create+apply, r45 create-empty only
+ ok("i402r45 rules pending fallback honest EN BN committed warn",
+   (st402r45.match(/admin-note-preserve-rules-pending402r45/g) || []).length === 2
+   && (st402r45.match(/await run402r45\(false\)/g) || []).length === 2
+   && pg402r45.includes('"admin-note-preserve-rules-pending402r45"')
+   && pg402r45.includes("আগের admin note history-তে সংরক্ষণ হয়নি"));
+ ok("i402r45 recount neighbour already history append capped",
+   st402r45.includes("recountHistory385: [...history385.slice(-19), entry385]"));
+ const pure402r45 = st402r45.slice(st402r45.indexOf("// i402r45-pure-start"),
+   st402r45.indexOf("// i402r45-pure-end"));
+ const js402r45 = ts.transpileModule(pure402r45,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r45 = join(root, ".selftest-i402r45.mjs");
+ writeFileSync(tmp402r45, js402r45);
+ try {
+  const m402r45 = await import(tmp402r45);
+  const plan402r45 = m402r45.orderAdminNotePreservePlan402r45;
+  ok("i402r45 sim legacy prior create existing doc apply",
+    plan402r45(true, false, "", "", "legacy-internal", "outcome") === "create"
+    && plan402r45(true, true, "current-attestation", "older", "revision-ask", "outcome") === "apply");
+  ok("i402r45 sim noop empty same new current last history",
+    plan402r45(true, false, "", "", "", "outcome") === "noop"
+    && plan402r45(true, true, "cur", "old", "same", "same") === "noop"
+    && plan402r45(true, true, "cur", "old", "cur", "outcome") === "noop"
+    && plan402r45(true, true, "cur", "prior", "prior", "outcome") === "noop");
+  ok("i402r45 sim missing order never zombie note",
+    plan402r45(false, false, "", "", "legacy", "outcome") === "missing"
+    && plan402r45(false, true, "cur", "", "legacy", "outcome") === "missing");
+ } finally { unlinkSync(tmp402r45); }
+}
+{ // i402r46 adminFlag dead field: searchable but invisible, no writer
+ const st402r46 = R340("src/lib/store.ts");
+ const pg402r46 = R340("src/app/dashboard/admin/page.tsx");
+ ok("i402r46 adminFlag shown on admin order card search explainable",
+   pg402r46.includes("Admin flag: {o.adminFlag}")
+   && st402r46.includes('"adminFlag", "brand311"'));
+ ok("i402r46 adminFlag still admin-only read no silent writer added",
+   st402r46.includes("adminFlag: admin319 ? adminFlagNorm402r46(d.adminFlag) : undefined")
+   && (st402r46.match(/adminFlag:/g) || []).length === 1);
+ const pure402r46 = st402r46.slice(st402r46.indexOf("// i402r46-pure-start"),
+   st402r46.indexOf("// i402r46-pure-end"));
+ const js402r46 = ts.transpileModule(pure402r46,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r46 = join(root, ".selftest-i402r46.mjs");
+ writeFileSync(tmp402r46, js402r46);
+ try {
+  const m402r46 = await import(tmp402r46);
+  const norm402r46 = m402r46.adminFlagNorm402r46;
+  ok("i402r46 sim flag kept trimmed inner text intact",
+    norm402r46("fake views") === "fake views"
+    && norm402r46("  check logo  ") === "check logo");
+  ok("i402r46 sim blank whitespace nonstring drop no blank line",
+    norm402r46("") === undefined && norm402r46("   ") === undefined
+    && norm402r46(undefined) === undefined && norm402r46(null) === undefined
+    && norm402r46(7) === undefined && norm402r46({}) === undefined);
+ } finally { unlinkSync(tmp402r46); }
+}
+{ // i402r47 brand/platform phantom match + lastPayoutId311 trace gap
+ const st402r47 = R340("src/lib/store.ts");
+ const pg402r47 = R340("src/app/dashboard/admin/page.tsx");
+ ok("i402r47 brand platform shown on admin order card",
+   pg402r47.includes("Brand: ${o.brand311}")
+   && pg402r47.includes("Platform: ${o.platform311}"));
+ ok("i402r47 last payout id shown and searchable",
+   pg402r47.includes("Last payout: {o.lastPayoutId311}")
+   && st402r47.includes('"brand311", "platform311", "lastPayoutId311"'));
+ ok("i402r47 trace fields normalised in mapOrder no writer change",
+   st402r47.includes("lastPayoutId311: orderTraceNorm402r47(d.lastPayoutId311)")
+   && st402r47.includes("brand311: orderTraceNorm402r47(d.brand311)")
+   && st402r47.includes("platform311: orderTraceNorm402r47(d.platform311)"));
+ const pure402r47 = st402r47.slice(st402r47.indexOf("// i402r47-pure-start"),
+   st402r47.indexOf("// i402r47-pure-end"));
+ const js402r47 = ts.transpileModule(pure402r47,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r47 = join(root, ".selftest-i402r47.mjs");
+ writeFileSync(tmp402r47, js402r47);
+ try {
+  const m402r47 = await import(tmp402r47);
+  const norm402r47 = m402r47.orderTraceNorm402r47;
+  ok("i402r47 sim trace kept trimmed",
+    norm402r47("Stake") === "Stake" && norm402r47("  pay_123  ") === "pay_123");
+  ok("i402r47 sim blank nonstring drop no blank label",
+    norm402r47("") === undefined && norm402r47("   ") === undefined
+    && norm402r47(undefined) === undefined && norm402r47(7) === undefined);
+ } finally { unlinkSync(tmp402r47); }
+}
+{ // i402r48 verification/cancel/reporter/sender phantom matches
+ const st402r48 = R340("src/lib/store.ts");
+ const pg402r48 = R340("src/app/dashboard/admin/page.tsx");
+ ok("i402r48 verification and cancel outcome shown on admin cards",
+   pg402r48.includes("Verification: {u.verificationStatus}")
+   && pg402r48.includes("Cancel request: {o.cancelRequestStatus}")
+   && pg402r48.includes('o.cancelRequestStatus !== "requested"'));
+ ok("i402r48 reporter and sender shown on admin cards",
+   pg402r48.includes("Reporter: ${r.reporterUid}")
+   && pg402r48.includes("Sender: {m.senderUid}")
+   && pg402r48.includes('m.senderUid !== "guest"'));
+ ok("i402r48 trace fields normalised in mappers no writer change",
+   st402r48.includes("cancelRequestStatus: searchTraceNorm402r48(d.cancelRequestStatus)")
+   && st402r48.includes("reporterUid: searchTraceNorm402r48(d.reporterUid)")
+   && st402r48.includes("verificationStatus: searchTraceNorm402r48(d.verificationStatus)")
+   && st402r48.includes("senderUid: searchTraceNorm402r48(d.senderUid)"));
+ const pure402r48 = st402r48.slice(st402r48.indexOf("// i402r48-pure-start"),
+   st402r48.indexOf("// i402r48-pure-end"));
+ const js402r48 = ts.transpileModule(pure402r48,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r48 = join(root, ".selftest-i402r48.mjs");
+ writeFileSync(tmp402r48, js402r48);
+ try {
+  const m402r48 = await import(tmp402r48);
+  const norm402r48 = m402r48.searchTraceNorm402r48;
+  ok("i402r48 sim trace kept trimmed",
+    norm402r48("appeal_pending") === "appeal_pending"
+    && norm402r48("  rejected  ") === "rejected"
+    && norm402r48("guest") === "guest");
+  ok("i402r48 sim blank nonstring drop no blank label",
+    norm402r48("") === undefined && norm402r48("   ") === undefined
+    && norm402r48(undefined) === undefined && norm402r48(null) === undefined
+    && norm402r48(7) === undefined && norm402r48({}) === undefined);
+ } finally { unlinkSync(tmp402r48); }
+}
+{ // i402r49 delivery/username/followers-reserved/deletion-status display gaps
+ const st402r49 = R340("src/lib/store.ts");
+ const pg402r49 = R340("src/app/dashboard/admin/page.tsx");
+ ok("i402r49 application delivery date on card and details",
+   pg402r49.includes("delivery ${a.deliveryDate}")
+   && pg402r49.includes("Delivery date: {a.deliveryDate}"));
+ ok("i402r49 order promoter username on card not confirm-only",
+   pg402r49.includes("Promoter: {o.withName}{o.creatorUsername ? ` @${o.creatorUsername}`"));
+ ok("i402r49 all-promoters followers and reserved shown unknown never zero",
+   pg402r49.includes('Followers {u.followers || "—"} · Reserved {u.payoutReservedCents234 != null ? money308(u.payoutReservedCents234) : "unknown"}'));
+ ok("i402r49 deletion normal status shown residual warning kept",
+   pg402r49.includes("!deletionResidual392(d.status) && d.status")
+   && pg402r49.includes("Status: {d.status}"));
+ ok("i402r49 trace fields normalised in mappers no writer change",
+   st402r49.includes("deliveryDate: searchTraceNorm402r48(d.deliveryDate)")
+   && st402r49.includes('creatorUsername: searchTraceNorm402r48(d.creatorUsername) || ""')
+   && st402r49.includes('status: String(r.status || "").trim()'));
+}
+{ // i402r50 campaign brief / social value / legacy proof.status display gaps
+ const st402r50 = R340("src/lib/store.ts");
+ const pg402r50 = R340("src/app/dashboard/admin/page.tsx");
+ ok("i402r50 campaign brief on card collapsed missing shown",
+   pg402r50.includes("Brief / বিবরণ ({c.desc.length} chars)")
+   && pg402r50.includes('whiteSpace: "pre-wrap" }}>{c.desc}</p>')
+   && pg402r50.includes('Brief: —</div>'));
+ ok("i402r50 social value shown not host only all cards",
+   pg402r50.split("{k}: {v} ↗").length - 1 === 3
+   && !pg402r50.includes('fontWeight: 700 }}>{k} ↗</a>'));
+ ok("i402r50 legacy proof status shown no-link warned",
+   pg402r50.includes("Legacy proof status: {o.proofStatus402r50}")
+   && pg402r50.includes('" ⚠️ no proof link on record"'));
+ ok("i402r50 trace fields normalised in mappers no writer change",
+   st402r50.includes("desc: briefTextNorm402r50(m.desc)")
+   && st402r50.includes("socials: socialsNorm402r50(d.socials)")
+   && st402r50.includes("proofStatus402r50: admin319 ? proofStatusNorm402r50("));
+ const pure402r50 = st402r50.slice(st402r50.indexOf("// i402r50-pure-start"),
+   st402r50.indexOf("// i402r50-pure-end"));
+ const js402r50 = ts.transpileModule(pure402r50,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r50 = join(root, ".selftest-i402r50.mjs");
+ writeFileSync(tmp402r50, js402r50);
+ try {
+  const m402r50 = await import(tmp402r50);
+  ok("i402r50 sim brief and proof status kept trimmed",
+    m402r50.briefTextNorm402r50("  Logo upper-left.  ") === "Logo upper-left."
+    && m402r50.proofStatusNorm402r50("  submitted  ") === "submitted");
+  ok("i402r50 sim socials trimmed blank nonstring dropped",
+    JSON.stringify(m402r50.socialsNorm402r50(
+      { facebook: "  https://facebook.com/x  ", tiktok: "   ",
+        youtube: 7, x: null }))
+      === JSON.stringify({ facebook: "https://facebook.com/x" })
+    && JSON.stringify(m402r50.socialsNorm402r50(["a"])) === "{}"
+    && JSON.stringify(m402r50.socialsNorm402r50(undefined)) === "{}");
+  ok("i402r50 sim blank nonstring drop no blank label",
+    m402r50.briefTextNorm402r50("") === undefined
+    && m402r50.briefTextNorm402r50("   ") === undefined
+    && m402r50.proofStatusNorm402r50(undefined) === undefined
+    && m402r50.proofStatusNorm402r50(null) === undefined
+    && m402r50.proofStatusNorm402r50(7) === undefined
+    && m402r50.proofStatusNorm402r50({}) === undefined);
+ } finally { unlinkSync(tmp402r50); }
+}
+{ // i402r51 channel-link value / logo-pack colour-tagline-donts display gaps
+ const st402r51 = R340("src/lib/store.ts");
+ const pg402r51 = R340("src/app/dashboard/admin/page.tsx");
+ ok("i402r51 channel link value and host shown not label only",
+   pg402r51.includes("Channel link: {a.platformLink} ↗</a><LinkHost392 url={a.platformLink} />")
+   && !pg402r51.includes(">Channel link ↗</a>"));
+ ok("i402r51 logo pack colour tagline donts on campaign card collapsed",
+   pg402r51.includes("Logo pack / লোগো প্যাক")
+   && pg402r51.includes("Brand colour: {pack402r51.colour}")
+   && pg402r51.includes("Tagline: {pack402r51.tagline}")
+   && pg402r51.includes("Don&apos;ts: {pack402r51.donts}"));
+ ok("i402r51 trace fields normalised in mappers no writer change",
+   st402r51.includes("platformLink: channelLinkNorm402r51(d.platformLink)")
+   && st402r51.includes("assetPack: assetPackNorm402r51(m.assetPack)"));
+ const pure402r51 = st402r51.slice(st402r51.indexOf("// i402r51-pure-start"),
+   st402r51.indexOf("// i402r51-pure-end"));
+ const js402r51 = ts.transpileModule(pure402r51,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r51 = join(root, ".selftest-i402r51.mjs");
+ writeFileSync(tmp402r51, js402r51);
+ try {
+  const m402r51 = await import(tmp402r51);
+  ok("i402r51 sim channel link kept trimmed",
+    m402r51.channelLinkNorm402r51("  https://facebook.com/x  ")
+      === "https://facebook.com/x");
+  ok("i402r51 sim asset pack trimmed blank nonstring dropped shape kept",
+    JSON.stringify(m402r51.assetPackNorm402r51(
+      { logoLink: " https://x/logo.png ", colour: " #6d28d9 ",
+        tagline: "   ", donts: 7 }))
+      === JSON.stringify({ logoLink: "https://x/logo.png",
+        colour: "#6d28d9", tagline: "", donts: "" }));
+  ok("i402r51 sim blank nonstring drop no blank label",
+    m402r51.channelLinkNorm402r51("") === undefined
+    && m402r51.channelLinkNorm402r51("   ") === undefined
+    && m402r51.channelLinkNorm402r51(undefined) === undefined
+    && m402r51.channelLinkNorm402r51(7) === undefined
+    && m402r51.assetPackNorm402r51(undefined) === undefined
+    && m402r51.assetPackNorm402r51([1]) === undefined
+    && m402r51.assetPackNorm402r51(
+      { logoLink: " ", colour: "", tagline: null, donts: 7 })
+      === undefined);
+ } finally { unlinkSync(tmp402r51); }
+}
+{ // i402r52 logo/proof/video/screenshot/evidence link values + asset-pack search
+ const st402r52 = R340("src/lib/store.ts");
+ const pg402r52 = R340("src/app/dashboard/admin/page.tsx");
+ ok("i402r52 logo value and host shown campaign order preview not label only",
+   pg402r52.includes("Logo: {c.assetPack.logoLink} \u2197</a><LinkHost392 url={c.assetPack.logoLink} />")
+   && pg402r52.includes("Logo: {logoUrl338} \u2197</a><LinkHost392 url={logoUrl338} />")
+   && pg402r52.includes("Logo: {form.assetPack.logoLink.trim()} \u2197</a>")
+   && !pg402r52.includes(">Logo \u2197</a>"));
+ ok("i402r52 live post video screenshot values shown not host only",
+   pg402r52.includes("live post: {proofUrl338} \u2197</a><LinkHost392 url={proofUrl338} />")
+   && pg402r52.includes("Video {i402 + 1} {l.platform}: {l.url} \u2197</a><LinkHost392 url={l.url} />")
+   && pg402r52.includes("screenshot: {shot402r52} \u2197</a><LinkHost392 url={shot402r52} />")
+   && pg402r52.includes("link: {v.link} \u2197</a>")
+   && pg402r52.includes("screenshot: {v.screenshot} \u2197</a>")
+   && !pg402r52.includes(">live post \u2197</a>")
+   && !pg402r52.includes(">screenshot \u2197</a>"));
+ ok("i402r52 evidence and submitted values with host chip",
+   pg402r52.split("evidence: {").length - 1 === 2
+   && pg402r52.includes("submitted: {(o319.proofLink || o319.proof?.liveLink || \"\").trim()} \u2197</a>")
+   && !pg402r52.includes(">evidence \u2197</a>")
+   && !pg402r52.includes(">submitted \u2197</a>"));
+ ok("i402r52 asset pack and proof links flattened into admin search",
+   st402r52.includes("assetPackSearchParts402r52(r.assetPack).forEach(add)")
+   && st402r52.includes("proofLinkSearchParts402r52(r.proofLinks).forEach(add)")
+   && st402r52.includes("add(proof.screenshotLink)")
+   && st402r52.includes('\"logoLink338\", \"evidenceLink\"'));
+ ok("i402r52 trace fields normalised in mappers no writer change",
+   st402r52.includes("proofLink: linkValueNorm402r52(d.proofLink) || \"\"")
+   && st402r52.split("evidenceLink: linkValueNorm402r52(d.evidenceLink)").length - 1 === 2
+   && pg402r52.includes('const shot402r52 = (o.proof?.screenshotLink || "").trim()'));
+ const pure402r52 = st402r52.slice(st402r52.indexOf("// i402r52-pure-start"),
+   st402r52.indexOf("// i402r52-pure-end"));
+ const js402r52 = ts.transpileModule(pure402r52,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r52 = join(root, ".selftest-i402r52.mjs");
+ writeFileSync(tmp402r52, js402r52);
+ try {
+  const m402r52 = await import(tmp402r52);
+  ok("i402r52 sim link value kept trimmed",
+    m402r52.linkValueNorm402r52("  https://facebook.com/x  ")
+      === "https://facebook.com/x");
+  ok("i402r52 sim asset pack search parts trimmed blank nonstring dropped",
+    JSON.stringify(m402r52.assetPackSearchParts402r52(
+      { logoLink: " https://x/logo.png ", colour: " #6d28d9 ",
+        tagline: " Play bold ", donts: "   " }))
+      === JSON.stringify(["https://x/logo.png", "#6d28d9", "Play bold"])
+    && JSON.stringify(m402r52.assetPackSearchParts402r52(
+      { logoLink: 7, colour: null })) === "[]"
+    && JSON.stringify(m402r52.assetPackSearchParts402r52([1])) === "[]"
+    && JSON.stringify(m402r52.assetPackSearchParts402r52(undefined)) === "[]");
+  ok("i402r52 sim proof link search parts url platform blank dropped",
+    JSON.stringify(m402r52.proofLinkSearchParts402r52(
+      [{ url: " https://youtube.com/watch?v=a ", platform: " YouTube " },
+       { url: "  ", platform: "" }, null, "x", { platform: 7 }]))
+      === JSON.stringify(["https://youtube.com/watch?v=a", "YouTube"])
+    && JSON.stringify(m402r52.proofLinkSearchParts402r52("x")) === "[]"
+    && JSON.stringify(m402r52.proofLinkSearchParts402r52(undefined)) === "[]");
+  ok("i402r52 sim blank nonstring drop no blank label",
+    m402r52.linkValueNorm402r52("") === undefined
+    && m402r52.linkValueNorm402r52("   ") === undefined
+    && m402r52.linkValueNorm402r52(undefined) === undefined
+    && m402r52.linkValueNorm402r52(7) === undefined
+    && m402r52.linkValueNorm402r52({}) === undefined);
+ } finally { unlinkSync(tmp402r52); }
+}
+{ // i402r53 long-value wrap caps + proof pack/version link normalise
+ const st402r53 = R340("src/lib/store.ts");
+ const pg402r53 = R340("src/app/dashboard/admin/page.tsx");
+ ok("i402r53 long url txid email wrap caps on links thumbs sheet",
+   pg402r53.includes(".adm308 a,.adm322-sheet{overflow-wrap:anywhere}")
+   && pg402r53.includes(".adm308-card a:not(.btn){max-width:100%}")
+   && pg402r53.includes(".adm338-thumbs>div{min-width:0;max-width:100%}"));
+ ok("i402r53 proof thumb uses trimmed shot never raw screenshotLink",
+   pg402r53.includes('href={shot402r52}')
+   && pg402r53.includes("src={shot402r52 && imgTry402r19(shot402r52) ? shot402r52 : \"\"}")
+   && !pg402r53.includes("imgTry402r19(o.proof.screenshotLink)"));
+ ok("i402r53 proof pack and versions normalised admin mapper only",
+   st402r53.includes("proof: (admin319 ? proofNorm402r53(d.proof) : d.proof)")
+   && st402r53.includes("proofVersionLinksNorm402r53(mapProofVersions324(d.proofVersions324))")
+   && !st402r53.includes("proof: (d.proof as ProofState)"));
+ const pure402r53 = st402r53.slice(st402r53.indexOf("// i402r53-pure-start"),
+   st402r53.indexOf("// i402r53-pure-end"));
+ const js402r53 = ts.transpileModule(pure402r53,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+ const tmp402r53 = join(root, ".selftest-i402r53.mjs");
+ writeFileSync(tmp402r53, js402r53);
+ try {
+  const m402r53 = await import(tmp402r53);
+  ok("i402r53 sim proof links kept trimmed other fields kept",
+    JSON.stringify(m402r53.proofNorm402r53(
+      { liveLink: " https://youtube.com/watch?v=a ",
+        screenshotLink: " https://cdn.example.com/s.png ",
+        disclosureShown: true, logoSeconds: 0 }))
+      === JSON.stringify({ liveLink: "https://youtube.com/watch?v=a",
+        screenshotLink: "https://cdn.example.com/s.png",
+        disclosureShown: true, logoSeconds: 0 }));
+  ok("i402r53 sim blank nonstring proof links drop no crash label",
+    JSON.stringify(m402r53.proofNorm402r53(
+      { liveLink: 7, screenshotLink: "   " }))
+      === JSON.stringify({ liveLink: "", screenshotLink: "" })
+    && m402r53.proofNorm402r53("x") === undefined
+    && m402r53.proofNorm402r53([1]) === undefined
+    && m402r53.proofNorm402r53(undefined) === undefined
+    && m402r53.proofNorm402r53(null) === undefined);
+  ok("i402r53 sim version links trimmed blank version dropped",
+    JSON.stringify(m402r53.proofVersionLinksNorm402r53(
+      [{ link: " https://facebook.com/x ", screenshot: "  ", at: "t" },
+       { link: " ", screenshot: "", at: "u" },
+       { link: "", screenshot: " https://cdn.example.com/s.png ", at: "v" }]))
+      === JSON.stringify([
+        { link: "https://facebook.com/x", screenshot: "", at: "t" },
+        { link: "", screenshot: "https://cdn.example.com/s.png", at: "v" }]));
+ } finally { unlinkSync(tmp402r53); }
+}
+{ // i402r54 mapOrder createdAt/proofSubmittedAt402 not comment-swallowed
+ const st402r54 = R340("src/lib/store.ts");
+ const map402r54 = st402r54.slice(st402r54.indexOf("function mapOrder"),
+   st402r54.indexOf("export async function fetchMyOrders"));
+ ok("i402r54 order createdAt and proofSubmittedAt402 mapped as fields",
+   map402r54.includes("createdAt: isoOf311(d.createdAt) || undefined,")
+   && map402r54.includes("proofSubmittedAt402: isoOf311(d.proofSubmittedAt402) || undefined,"));
+ ok("i402r54 no mapper field hides inside a line comment",
+   !/\/\/[^\n]*\b(createdAt|proofSubmittedAt402): isoOf311/.test(map402r54));
+ ok("i402r54 platform311 trace norm kept beside restored dates",
+   map402r54.includes("platform311: orderTraceNorm402r47(d.platform311),"));
+}
+{ // i402r55 Binance USD placeholder never counted as BDT sent
+ const st402r55 = R340("src/lib/store.ts");
+ const pg402r55 = R340("src/app/dashboard/admin/page.tsx");
+ ok("i402r55 csv backfill audit exclude Binance from BDT figures",
+   st402r55.includes('r.method !== "Binance"')
+   && st402r55.includes("binance402r55")
+   && pg402r55.includes('"Binance USD (no BDT sent)"')
+   && !pg402r55.includes("Trx ${maskTrx322(payForm322.trx)} ${bdtEcho322(bdtPaisa322)}"));
+ const src402r55 = [
+   st402r55.slice(st402r55.indexOf("export const centsOf250"),
+     st402r55.indexOf("// i338-pure-end")),
+   st402r55.slice(st402r55.indexOf("// i385-pure-start"),
+     st402r55.indexOf("// i385-pure-end")),
+ ].join("\n");
+ const tmp402r55 = join(root, ".selftest-i402r55.mjs");
+ writeFileSync(tmp402r55, ts.transpileModule(src402r55,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+ try {
+  const m402r55 = await import(tmp402r55);
+  const csv402r55 = m402r55.payoutCsv338([
+    { id: "b1", ownerUid: "u1", method: "Binance", account: "a@b.com",
+      holderName: "Bin", status: "paid", createdAt: "2026-12-01",
+      amountCents: 10000, paidCents322: 10000,
+      receipts322: [{ trxId: "BINANCE123", bdtPaisa: 10000,
+        paidAt: "2026-12-02T10:00:00Z", method: "Binance" }] },
+    { id: "b2", ownerUid: "u2", method: "Binance", account: "c@d.com",
+      holderName: "Legacy", status: "paid", createdAt: "2026-12-01",
+      amountCents: 5000, paidCents322: 5000,
+      receipts322: [{ trxId: "LEGACY1234", bdtPaisa: 5000,
+        paidAt: "2026-12-02T10:00:00Z" }] },
+    { id: "k1", ownerUid: "u3", method: "bKash", account: "01712345678",
+      holderName: "Bk", status: "paid", createdAt: "2026-12-01",
+      amountCents: 3000, paidCents322: 3000,
+      receipts322: [{ trxId: "ABC123XYZ9", bdtPaisa: 367500,
+        paidAt: "2026-12-02T10:00:00Z", method: "bKash" }] },
+  ], {});
+  const rows402r55 = csv402r55.csv.replace(/^\uFEFF/, "")
+    .split("\r\n").slice(1)
+    .map((l) => l.split(",").map((c) => c.replace(/^"|"$/g, "")));
+  const bdt402r55 = Object.fromEntries(rows402r55.map((r) => [r[0], r[11]]));
+  const paid402r55 = Object.fromEntries(rows402r55.map((r) => [r[0], r[6]]));
+  ok("i402r55 sim csv Binance bdtTotal zero paidUSD kept bKash exact",
+    bdt402r55.b1 === "0.00" && bdt402r55.b2 === "0.00"
+    && bdt402r55.k1 === "3675.00"
+    && paid402r55.b1 === "100.00" && paid402r55.k1 === "30.00");
+  const rep402r55 = m402r55.planLegacyBackfill385([
+    { col: "payoutRequests", id: "pb1", data: { amountCents: 10000,
+      status: "paid", method: "Binance",
+      receipts322: [{ usdCents: 10000, bdtPaisa: 10000, method: "Binance" }] } },
+    { col: "payoutRequests", id: "pb2", data: { amountCents: 5000,
+      status: "paid", method: "Binance" } },
+    { col: "payoutRequests", id: "pk1", data: { amountCents: 1000,
+      status: "paid", method: "bKash",
+      receipts322: [{ usdCents: 400, bdtPaisa: 48000, method: "bKash" }] } },
+  ]);
+  const w402r55 = Object.fromEntries(rep402r55.writes.map((w) => [w.id, w.patch]));
+  ok("i402r55 sim backfill Binance BDT neither known nor unknown",
+    rep402r55.bdtKnownPaisa385 === 48000
+    && rep402r55.bdtUnknown385.n === 1
+    && rep402r55.bdtUnknown385.usdCents === 600
+    && w402r55.pb2.paidCents322 === 5000
+    && w402r55.pk1.paidCents322 === 1000);
+ } finally { unlinkSync(tmp402r55); }
+}
+{ // i402r56 Bangla-digit admin search (norm380 folds ০-৯ to ASCII)
+ const st402r56 = R340("src/lib/store.ts");
+ ok("i402r56 norm380 folds Bangla digits haystack and query",
+   st402r56.includes("i402r56 Bangla digits")
+   && /const norm380[\s\S]{0,400}?\[০-৯\]/.test(st402r56));
+ const src402r56 = st402r56.slice(st402r56.indexOf("// i380-pure-start"),
+   st402r56.indexOf("// i380-pure-end"));
+ const tmp402r56 = join(root, ".selftest-i402r56.mjs");
+ writeFileSync(tmp402r56, ts.transpileModule(src402r56,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+ try {
+  const m402r56 = await import(tmp402r56);
+  const mt402r56 = m402r56.adminSearchMatch380;
+  const pay402r56 = { id: "p1", method: "bKash", account: "01712345678",
+    holderName: "Rahim Uddin", status: "pending", amountCents: 125050,
+    countedViews: 1500000, createdAt: "2026-12-17T19:30:00.000Z" };
+  ok("i402r56 sim Bangla-digit amount date last3 views match",
+    mt402r56(pay402r56, "১২৫০.৫০") && mt402r56(pay402r56, "$১,২৫০.৫০")
+    && mt402r56(pay402r56, "১২") && mt402r56(pay402r56, "২০২৬-১২-১৮")
+    && mt402r56(pay402r56, "৬৭৮") && mt402r56(pay402r56, "১৫০০০০০")
+    && mt402r56(pay402r56, "rahim ১২৫০")
+    && !mt402r56(pay402r56, "৯৯৯.৯৯"));
+  ok("i402r56 sim Bangla digits in record findable both scripts",
+    mt402r56({ message: "৫০০ টাকা পাঠান" }, "500")
+    && mt402r56({ message: "৫০০ টাকা পাঠান" }, "৫০০")
+    && !mt402r56({ message: "৫০০ টাকা পাঠান" }, "600"));
+  ok("i402r56 sim ascii search unchanged no false widening",
+    mt402r56(pay402r56, "1250.50") && mt402r56(pay402r56, "12")
+    && !mt402r56(pay402r56, "01712345678")
+    && !mt402r56({ amountCents: 15000 }, "৫০"));
+ } finally { unlinkSync(tmp402r56); }
+}
+{ // i402r57 lakh/hajar admin search phrases = exact view count
+ const st402r57 = R340("src/lib/store.ts");
+ ok("i402r57 search phrase unit table mirrors parseViews338",
+   st402r57.includes("i402r57 lakh/hajar search phrases")
+   && st402r57.includes("VIEW_MULT402r57")
+   && st402r57.includes("countValues402r57"));
+ const src402r57 = st402r57.slice(st402r57.indexOf("// i380-pure-start"),
+   st402r57.indexOf("// i380-pure-end"));
+ const tmp402r57 = join(root, ".selftest-i402r57.mjs");
+ writeFileSync(tmp402r57, ts.transpileModule(src402r57,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+ try {
+  const m402r57 = await import(tmp402r57);
+  const mt402r57 = m402r57.adminSearchMatch380;
+  const pay402r57 = { id: "p1", holderName: "Rahim Uddin",
+    amountCents: 125050, countedViews: 1500000 };
+  ok("i402r57 sim lakh/hajar/koti phrase matches exact views",
+    mt402r57(pay402r57, "15 lakh") && mt402r57(pay402r57, "১৫ লাখ")
+    && mt402r57(pay402r57, "15lakh") && mt402r57(pay402r57, "1.5 million")
+    && mt402r57(pay402r57, "1500k") && mt402r57(pay402r57, "rahim 15 lakh")
+    && mt402r57(pay402r57, "15 lakh views")
+    && mt402r57(pay402r57, "15 lakh 1250.50")
+    && !mt402r57(pay402r57, "karim 15 lakh")
+    && !mt402r57(pay402r57, "15 lakh 999.99")
+    && mt402r57({ countedViews: 150000 }, "1.5 lakh")
+    && mt402r57({ countedViews: 150000 }, "১.৫ লাখ")
+    && mt402r57({ countedViews: 5000 }, "5 hajar")
+    && mt402r57({ countedViews: 5000 }, "৫ হাজার")
+    && mt402r57({ countedViews: 5000 }, "5k")
+    && mt402r57({ countedViews: 10000000 }, "1 কোটি")
+    && mt402r57({ countedViews: 10000000 }, "1 crore")
+    && mt402r57({ countedViews: 1500000, expectedViews338: 5000 },
+      "15 lakh 5 hajar")
+    && !mt402r57({ countedViews: 1500000 }, "15 lakh 5 hajar"));
+  ok("i402r57 sim phrase never matches amount or cross-field mix",
+    !mt402r57({ amountCents: 15000000 }, "15 lakh") // $150,000
+    && !mt402r57({ amountCents: 150000000 }, "15 lakh") // $1.5M
+    && !mt402r57({ name: "Lakhan Das", amountCents: 1500,
+      countedViews: 9000 }, "15 lakh") // $15 + Lakhan token mix
+    && !mt402r57({ countedViews: 200000, amountCents: 1500 }, "15 lakh")
+    && !mt402r57({ countedViews: 15000000 }, "15 lakh") // 1.5 crore
+    && !mt402r57({ message: "115 lakh views" }, "15 lakh")
+    && mt402r57({ message: "15 lakh views hobe" }, "15 lakh")
+    && mt402r57({ message: "15 lakh views" }, "১৫ লাখ")
+    && mt402r57({ expectedViews: "১.৫ লাখ" }, "1.5 lakh")
+    && mt402r57({ expectedViews: "1.5 lakh" }, "১.৫ লাখ")
+    && mt402r57({ followers: "1.5M" }, "15 lakh"));
+  ok("i402r57 sim no-phrase search unchanged",
+    mt402r57({ name: "Lakhan Das" }, "lakh")
+    && !mt402r57(pay402r57, "lakh")
+    && mt402r57({ amountCents: 150 }, "1.5") // $1.50 as before
+    && mt402r57({ name: "Lakhan Das", amountCents: 1500 }, "15 lakhan")
+    && !mt402r57(pay402r57, "$15 lakh") // money, not views
+    && !mt402r57({ countedViews: 123457 }, "1.234567 lakh")
+    && !mt402r57({ countedViews: 150000 }, "1,,5 lakh")
+    && mt402r57(pay402r57, "1250.50") && mt402r57(pay402r57, "1.5m"));
+ } finally { unlinkSync(tmp402r57); }
+}
+{ // i402r58 last raw-UTC-slice admin dates -> Asia/Dhaka helpers
+ const adm402r58 = R340("src/app/dashboard/admin/page.tsx");
+ ok("i402r58 recheck/proof-version/audit use dateTimeDhaka380",
+   adm402r58.includes("updated ${dateTimeDhaka380(r.updatedAt)}")
+   && adm402r58.includes("${dateTimeDhaka380(v.at)}")
+   && adm402r58.includes("e.when ? dateTimeDhaka380(e.when)"));
+ ok("i402r58 hold/ownership dates use dateDhaka380, no raw UTC slice left",
+   adm402r58.includes("dateDhaka380(adm.holdAt391)")
+   && adm402r58.includes("dateDhaka380(adm.ownershipAt402)")
+   && !adm402r58.includes("holdAt391.slice(0, 10)")
+   && !adm402r58.includes("ownershipAt402.slice(0, 10)")
+   && !adm402r58.includes("r.updatedAt.slice(0, 16)")
+   && !adm402r58.includes("v.at.slice(0, 16)"));
+ const src402r58 = adm402r58.slice(adm402r58.indexOf("const dateDhaka380"),
+   adm402r58.indexOf("const ERR309"))
+   + "\nexport { dateDhaka380, dateTimeDhaka380 };\n";
+ const tmp402r58 = join(root, ".selftest-i402r58.mjs");
+ writeFileSync(tmp402r58, ts.transpileModule(src402r58,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+ try {
+  const m402r58 = await import(tmp402r58);
+  const early402r58 = "2026-12-19T18:30:00.000Z"; // 00:30 Dhaka next day
+  ok("i402r58 sim 00:30 Dhaka shows Dhaka date/time, not UTC yesterday",
+    m402r58.dateDhaka380(early402r58) === "2026-12-20"
+    && m402r58.dateTimeDhaka380(early402r58).includes("20/12/2026")
+    && m402r58.dateTimeDhaka380(early402r58).includes("00:30")
+    && m402r58.dateTimeDhaka380(early402r58).includes("(Asia/Dhaka)"));
+  ok("i402r58 sim invalid/empty never Invalid Date, legacy fallback kept",
+    m402r58.dateTimeDhaka380("garbage-value") === "garbage-value"
+    && !m402r58.dateTimeDhaka380("garbage").includes("Invalid")
+    && m402r58.dateDhaka380("") === ""
+    && m402r58.dateTimeDhaka380(undefined) === "");
+ } finally { unlinkSync(tmp402r58); }
+}
+{ // i402r59 view-ledger entry date = Asia/Dhaka day (writer-side)
+ const st402r59 = R340("src/lib/store.ts");
+ ok("i402r59 both ledger writers use Dhaka date, no UTC slice left",
+   (st402r59.match(/date: viewLedgerDate402r59\(\)/g) || []).length === 2
+   && !st402r59.includes("{ date: new Date().toISOString().slice(0, 10)"));
+ const src402r59 = st402r59.slice(st402r59.indexOf("export const viewLedgerDate402r59"),
+   st402r59.indexOf("\n", st402r59.indexOf(".format(now);"))) + "\n";
+ const tmp402r59 = join(root, ".selftest-i402r59.mjs");
+ writeFileSync(tmp402r59, ts.transpileModule(src402r59,
+   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+ try {
+  const m402r59 = await import(tmp402r59);
+  ok("i402r59 sim 00:30 Dhaka stamps Dhaka day, not UTC yesterday",
+    m402r59.viewLedgerDate402r59(new Date("2026-12-19T18:30:00.000Z")) === "2026-12-20");
+  ok("i402r59 sim daytime + Dhaka-midnight boundary exact",
+    m402r59.viewLedgerDate402r59(new Date("2026-12-19T06:00:00.000Z")) === "2026-12-19"
+    && m402r59.viewLedgerDate402r59(new Date("2026-12-19T17:59:59.000Z")) === "2026-12-19"
+    && m402r59.viewLedgerDate402r59(new Date("2026-12-19T18:00:00.000Z")) === "2026-12-20");
+ } finally { unlinkSync(tmp402r59); }
+}
 ok("i402 repair store multi-link proof type normalize append-only never overwritten",
   R340("src/lib/store.ts").includes("export type ProofLink402")
   && R340("src/lib/store.ts").includes("normalizeProofLinks402")
