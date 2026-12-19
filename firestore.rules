@@ -556,7 +556,7 @@ service cloud.firestore {
         || (signedIn() && resource.data.creatorUid == request.auth.uid
             && !isSuspended(request.auth.uid) // i402r11 stale session after suspend/revoke cannot submit proof/dispute/extension
             && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['status','proofLink','proof','proofVersions324','proofSubmittedAt402','disputeId','extensionRequests','revisionRequests','cancelRequestedAt','cancelRequestStatus','rights','rightsFrozenAt','updatedAt']) // i324 proof version append rides the submission
+                 .hasOnly(['status','proofLink','proofLinks','proof','proofVersions324','proofSubmittedAt402','disputeId','extensionRequests','revisionRequests','cancelRequestedAt','cancelRequestStatus','rights','rightsFrozenAt','updatedAt']) // i324 proof version append rides the submission
             && request.resource.data.get('status', resource.data.status)
                  in [resource.data.status, 'Proof submitted', 'proof_submitted', 'Dispute open'] // i371 'Revision requested' is admin-only: promoter self-setting it was a freeze escape
             // i319 (0.7) hard-terminal orders (paid/cancelled/closed)
@@ -578,14 +578,22 @@ service cloud.firestore {
                     && request.resource.data.get('status', resource.data.status)
                          in [resource.data.status, 'Dispute open'])) // i371 frozen: same status or dispute-open ONLY, no Proof-submitted/Revision escape
             && (!(resource.data.get('status', '').lower() in ['proof submitted','proof_submitted','proof-submitted','submitted','under review','under_review','under-review'])
-                || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['proofLink','proof','proofVersions324'])) // i371 under-review swap closed, no same-write status escape
+                || (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['proofLink','proof'])
+                    // i402 append-only: submitted links all survive, max 20
+                    && request.resource.data.get('proofLinks', []).size() >= resource.data.get('proofLinks', []).size()
+                    && request.resource.data.get('proofLinks', []).hasAll(resource.data.get('proofLinks', [])))) // i371 swap closed; i402 append allowed
             // i402m deny-by-default: proof fields change ONLY from a
             // canonical open status. "approved  " (trailing space),
             // "paid out" or any unknown spelling is NOT open, so the
             // freeze lists above can no longer be dodged by spelling.
-            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['proofLink','proof','proofVersions324','proofSubmittedAt402'])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['proofLink','proofLinks','proof','proofVersions324','proofSubmittedAt402'])
                 || (resource.data.get('status', '') is string
-                    && resource.data.get('status', '').lower() in ['selected','revision requested','revision_requested','revision-requested','revision','in progress','in_progress','in-progress','waiting proof','awaiting proof','pending proof']))
+                    && resource.data.get('status', '').lower() in ['selected','revision requested','revision_requested','revision-requested','revision','in progress','in_progress','in-progress','waiting proof','awaiting proof','pending proof'])
+                // i402 submitted-state append (proofLink/proof unchanged above)
+                || (resource.data.get('status', '') is string
+                    && resource.data.get('status', '').lower() in ['proof submitted','proof_submitted','proof-submitted','submitted','under review','under_review','under-review']
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['proofLink','proof'])
+                    && request.resource.data.get('proofLinks', []).hasAll(resource.data.get('proofLinks', []))))
             && (!(request.resource.data.get('status', '') in ['Proof submitted','proof_submitted'])
                 || request.resource.data.get('status', '') == resource.data.get('status', '')
                 || (resource.data.get('status', '') is string
@@ -602,6 +610,8 @@ service cloud.firestore {
             && request.resource.data.get('cancelRequestedAt', '') is string && request.resource.data.get('cancelRequestedAt', '').size() <= 40
             && request.resource.data.get('proofLink', '') is string
             && request.resource.data.get('proofLink', '').size() <= 500
+            && request.resource.data.get('proofLinks', []) is list
+            && request.resource.data.get('proofLinks', []).size() <= 20
             && request.resource.data.get('extensionRequests', []).size() <= 20 // i254 request arrays capped
             && request.resource.data.get('revisionRequests', []).size() <= 20
             && request.resource.data.get('disputeId', '') is string && request.resource.data.get('disputeId', '').size() <= 160 // i256 order string caps match producer

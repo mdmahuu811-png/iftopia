@@ -881,6 +881,7 @@ export default function P() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [revNotes362, setRevNotes362] = useState<Record<string, string>>({}); // i362 revision reason (promoter sees) ≠ internal note
   const [viewsIn, setViewsIn] = useState<Record<string, string>>({});
+  const [linkViewsIn402, setLinkViewsIn402] = useState<Record<string, string[]>>({}); // i402 per-link counted views
   const [fxIn338, setFxIn338] = useState<Record<string, string>>({}); // i338 (1.3) display-only taka echo rate, admin-entered, never saved
   // i338 (1.4) payout run mode: snapshot of pending ids at run start,
   // per-item checklist ticks (local only), CSV status/method filter.
@@ -1303,7 +1304,7 @@ export default function P() {
     { label: string; target: string; at: string; result: string } | null>(null);
   // i338 (1.3) duplicate proof links across the loaded orders (canonical)
   const dupMap338 = useMemo(() => duplicateProof338(orders.map((o) =>
-    ({ id: o.id, proofLink: o.proofLink, liveLink: o.proof?.liveLink }))), [orders]);
+    ({ id: o.id, proofLink: o.proofLink, liveLink: o.proof?.liveLink, proofLinks: o.proofLinks }))), [orders]);
   const trunc311 = Object.entries(pageMeta329)
     .filter(([, m]) => m.hasMore).map(([n]) => n); // i313 truncated queues never hard-block
   const tabReady329 = loadedTabs329.includes(tab);
@@ -3673,8 +3674,17 @@ export default function P() {
             const viewsRaw338 = viewsIn[o.id];
             const parsed338 = viewsRaw338 !== undefined && viewsRaw338.trim() !== ""
               ? parseViews338(viewsRaw338) : (o.countedViews || 0);
-            const viewsParseErr338 = parsed338 === null;
-            const views = parsed338 ?? (o.countedViews || 0);
+            // i402 per-link counted views; total is always their sum.
+            const proofLinks402 = o.proofLinks || [];
+            const perLink402 = proofLinks402.map((l, i402) => {
+              const raw402 = linkViewsIn402[o.id]?.[i402];
+              if (raw402 !== undefined) return raw402.trim() === "" ? 0 : parseViews338(raw402);
+              return l.countedViews || (i402 === 0 && proofLinks402.every((x) => !x.countedViews) ? (o.countedViews || 0) : 0);
+            });
+            const viewsParseErr338 = parsed338 === null || perLink402.some((v) => v === null);
+            const views = proofLinks402.length
+              ? perLink402.reduce<number>((a, v) => a + (v || 0), 0)
+              : (parsed338 ?? (o.countedViews || 0));
             const capCents309 = o.capCents309 && o.capCents309 > 0 ? o.capCents309 : Math.floor(cap * 100);
             const suggested = o.ratePerMillion ? accruedFor(views, o.ratePerMillion, capCents309 > 0 ? capCents309 / 100 : cap) : 0;
             const amt = amtIn[o.id] !== undefined && amtIn[o.id] !== "" ? Number(amtIn[o.id])
@@ -3719,7 +3729,7 @@ export default function P() {
                 {` · Snapshot cap ${o.capCents309 ? money308(o.capCents309) : "unknown"}`}{camp ? ` · Campaign cap $${cap.toFixed(2)}` : ""} · Counted views: {(o.countedViews || 0).toLocaleString("en-US")}
                 · Amount: {o.amountKnown402r25 === false ? "Unknown / অজানা" : money308(centsOf250(o))}{o.deliveryDate ? ` · Due ${o.deliveryDate}` : ""}</div>
               {proofUrl338 && <div className="adm308-muted">
-                Proof: <a href={safeHref309(proofUrl338)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>live post ↗</a><LinkHost392 url={proofUrl338} />
+                Proof: <a href={safeHref309(proofUrl338)} target="_blank" rel="noreferrer" style={{ fontWeight: 700 }}>live post ↗</a><LinkHost392 url={proofUrl338} />{proofLinks402.length > 1 && <> · {proofLinks402.length}/20 videos: {proofLinks402.map((l, i402) => <span key={l.platform + l.id}> <a href={safeHref309(l.url)} target="_blank" rel="noreferrer">Video {i402 + 1} ↗</a>{l.countedViews ? ` (${l.countedViews.toLocaleString("en-US")})` : ""}</span>)}</>}
                 {author402r25?.state === "match" && <span className="badge green"> ✔ author matches channel ({author402r25.proofChannel})</span>}
                 {author402r25?.state === "mismatch" && <span className="badge red"> ⛔ author {author402r25.proofChannel} ≠ promoter channel — approve needs typed override</span>}
                 {author402r25?.state === "unknown" && <span className="badge amber"> ⚠️ author not auto-verifiable — approve needs typed override</span>}
@@ -3952,11 +3962,19 @@ export default function P() {
                 </div></div>}
               {!paid && <>
                 <div className="adm308-form" style={{ marginTop: 12 }}>
+                  {proofLinks402.map((l, i402) => (
+                    <label key={l.platform + l.id}>Video {i402 + 1} counted views / ভিউ — <a href={safeHref309(l.url)} target="_blank" rel="noreferrer">{l.platform} ↗</a>
+                      <input className="input" type="text" inputMode="numeric" autoComplete="off"
+                        aria-label={`Video ${i402 + 1} counted views`}
+                        value={linkViewsIn402[o.id]?.[i402] ?? String(perLink402[i402] || "")}
+                        onChange={(e) => { const arr = proofLinks402.map((_, j) => linkViewsIn402[o.id]?.[j] ?? String(perLink402[j] || "")); arr[i402] = e.target.value; setLinkViewsIn402({ ...linkViewsIn402, [o.id]: arr }); }} />
+                      <span className="adm308-muted">{perLink402[i402] === null ? ERR309["views-parse338"] : `= ${viewsEcho338(perLink402[i402] || 0)} views`}</span></label>))}
                   <label>Counted views / গণনা করা ভিউ (১.৫ লাখ · 1.5M · 15 lakh · 1,500,000)
                     <input className="input" type="text" inputMode="text" autoComplete="off"
                       aria-label="Counted views, lakh Bangla digits or M allowed"
                       placeholder="১.৫ লাখ / 1.5M / 1,500,000"
-                      value={viewsIn[o.id] ?? (o.countedViews || "")}
+                      value={proofLinks402.length ? String(views) : (viewsIn[o.id] ?? (o.countedViews || ""))}
+                      disabled={proofLinks402.length > 0}
                       onChange={(e) => setViewsIn({ ...viewsIn, [o.id]: e.target.value })} />
                     <span className="adm308-muted">{viewsParseErr338 ? ERR309["views-parse338"]
                       : `= ${viewsEcho338(views)} views`}</span></label>
@@ -4017,7 +4035,8 @@ export default function P() {
                     }
                     act("order.proof.approve" + (capOverride311 ? ".cap-override" : ""), o.id,
                     () => withDupOverride377((dupReason377) => withRateOverride402r14((rateReason402r14) => withAuthorPlacement402r25((authorReason402r25, placementReason402r25) => setCountedViews308(o, Math.floor(views), Math.round(amt * 100), notes[o.id] || "", true, capCents309, capOverride311, dupReason377, rateReason402r14,
-                      { authorOverrideReason402r25: authorReason402r25,
+                      { proofLinkViews402: proofLinks402.length ? perLink402.map((v) => v || 0) : undefined,
+                        authorOverrideReason402r25: authorReason402r25,
                         placementOverrideReason402r25: placementReason402r25,
                         attestation402r25: `author+logo+competitor+views ticked; author=${author402r25?.state || "unknown"} ${author402r25?.proofChannel || ""}`,
                         expectedPrev402r25: { amountCents: centsOf250(o),
@@ -4035,7 +4054,8 @@ export default function P() {
                     // i402r26 views-only carries the CAS snapshot +
                     // proof/status whitelist in store; stale tab throws
                     () => setCountedViews308(o, Math.floor(views), centsOf250(o), notes[o.id] || "", false, capCents309, false, "", "",
-                      { expectedPrev402r25: { amountCents: centsOf250(o),
+                      { proofLinkViews402: proofLinks402.length ? perLink402.map((v) => v || 0) : undefined,
+                        expectedPrev402r25: { amountCents: centsOf250(o),
                           countedViews: o.countedViews || 0,
                           status: o.status } }), // i402m views-only never writes amount (store)
                     undefined, `${Math.floor(views)} views, amount unchanged ${money308(centsOf250(o))}`);
